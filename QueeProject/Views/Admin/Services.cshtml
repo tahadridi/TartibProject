@@ -1,0 +1,161 @@
+@model List<QueeProject.Models.Entities.Service>
+
+@{
+    ViewData["Title"] = "Gestion des Services";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<style>
+    :root {
+        --bg:           #F8FAFC;
+        --surface:      #FFFFFF;
+        --surface-2:    #F1F5F9;
+        --border:       #E2E8F0;
+        --text:         #0F172A;
+        --text-muted:   #64748B;
+        --text-dim:     #94A3B8;
+        --green:        #16A34A;
+        --green-light:  #DCFCE7;
+        --green-mid:    #22C55E;
+        --red:          #DC2626;
+        --red-light:    #FEF2F2;
+    }
+
+    body { background: var(--bg) !important; color: var(--text) !important; font-family: 'Inter','Segoe UI',system-ui,sans-serif !important; }
+
+    .page-title { font-size: 1.45rem; font-weight: 700; color: var(--text); margin-bottom: 1.5rem; letter-spacing: -.02em; }
+    .page-title span { color: var(--green); }
+
+    .page-grid { display: grid; grid-template-columns: 360px 1fr; gap: 1.5rem; align-items: start; }
+    @@media (max-width: 768px) { .page-grid { grid-template-columns: 1fr; } }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.4rem; }
+
+    .card-title { font-size: .9rem; font-weight: 600; color: var(--text); margin-bottom: 1.25rem; display: flex; align-items: center; gap: .5rem; }
+    .card-title-icon { width: 28px; height: 28px; border-radius: 7px; background: var(--surface-2); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .card-title-icon svg { width: 13px; height: 13px; fill: none; stroke: #475569; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+    .form-group { margin-bottom: .9rem; }
+    .form-label { display: block; font-size: .78rem; font-weight: 600; color: var(--text-muted); margin-bottom: .35rem; text-transform: uppercase; letter-spacing: .05em; }
+
+    .form-control { width: 100%; padding: .6rem .9rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text); font-size: .88rem; outline: none; transition: border .2s, box-shadow .2s; box-sizing: border-box; font-family: inherit; }
+    .form-control:focus { border-color: var(--green-mid); box-shadow: 0 0 0 3px rgba(34,197,94,.1); background: #fff; }
+    .form-control::placeholder { color: var(--text-dim); }
+    textarea.form-control { resize: vertical; min-height: 85px; }
+
+    .btn-create { display: flex; align-items: center; justify-content: center; gap: .45rem; padding: .65rem 1.1rem; border-radius: 8px; font-weight: 600; font-size: .88rem; cursor: pointer; border: none; transition: all .2s; width: 100%; background: var(--green-mid); color: #fff; margin-top: .5rem; }
+    .btn-create:hover { background: var(--green); }
+
+    .summary-bar { display: flex; gap: .6rem; margin-bottom: 1rem; flex-wrap: wrap; }
+    .summary-pill { display: inline-flex; align-items: center; gap: .35rem; padding: .32rem .85rem; border-radius: 999px; font-size: .78rem; font-weight: 600; background: var(--surface); color: var(--text-muted); border: 1px solid var(--border); }
+
+    .service-list { display: flex; flex-direction: column; gap: .65rem; }
+
+    .service-item { display: flex; align-items: center; gap: .9rem; padding: .9rem 1.1rem; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; transition: border-color .2s; }
+    .service-item:hover { border-color: #CBD5E1; }
+
+    .service-prefix { width: 42px; height: 42px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: .85rem; font-weight: 700; color: var(--text-muted); flex-shrink: 0; letter-spacing: .5px; font-family: 'Courier New', monospace; }
+
+    .service-info { flex: 1; min-width: 0; }
+    .service-name { font-weight: 600; font-size: .9rem; color: var(--text); }
+    .service-desc { font-size: .76rem; color: var(--text-muted); margin-top: .15rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .badge-active { display: inline-flex; align-items: center; gap: .28rem; padding: .2rem .65rem; border-radius: 999px; font-size: .7rem; font-weight: 600; background: var(--green-light); color: #166534; border: 1px solid #BBF7D0; white-space: nowrap; }
+    .active-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green-mid); display: inline-block; }
+
+    .btn-delete { width: 30px; height: 30px; border-radius: 7px; background: var(--red-light); color: var(--red); border: 1px solid #FECACA; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all .2s; }
+    .btn-delete:hover { background: #FECACA; }
+
+    .empty-state { text-align: center; padding: 2.5rem; color: var(--text-muted); }
+    .empty-state svg { width: 34px; height: 34px; stroke: var(--text-dim); fill: none; stroke-width: 1.5; margin: 0 auto .65rem; display: block; }
+</style>
+
+<div class="page-title">Gestion des <span>Services</span></div>
+
+<div class="page-grid">
+
+    <!-- CREATE FORM -->
+    <div class="card">
+        <div class="card-title">
+            <div class="card-title-icon">
+                <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </div>
+            Nouveau service
+        </div>
+
+        <form asp-action="CreateService" method="post">
+            <div class="form-group">
+                <label class="form-label">Nom du service</label>
+                <input type="text" name="name" required placeholder="Ex: Caisse principale" class="form-control" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Description <span style="font-weight:400;text-transform:none;">(optionnel)</span></label>
+                <textarea name="description" placeholder="Ex: Paiements, retraits et dépôts en espèces" class="form-control"></textarea>
+            </div>
+            <button type="submit" class="btn-create">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;">
+                    <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                </svg>
+                Créer le service
+            </button>
+        </form>
+    </div>
+
+    <!-- SERVICE LIST -->
+    <div>
+        <div class="summary-bar">
+            <span class="summary-pill">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;">
+                    <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>
+                </svg>
+                @Model.Count service@(Model.Count > 1 ? "s" : "")
+            </span>
+            <span class="summary-pill" style="background:var(--green-light);color:#166534;border-color:#BBF7D0;">
+                <span class="active-dot"></span>
+                @Model.Count(s => s.IsActive) actif@(Model.Count(s => s.IsActive) > 1 ? "s" : "")
+            </span>
+        </div>
+
+        @if (!Model.Any())
+        {
+            <div class="card">
+                <div class="empty-state">
+                    <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+                    <div style="font-size:.92rem;font-weight:600;color:var(--text);margin-bottom:.3rem;">Aucun service créé</div>
+                    <div style="font-size:.82rem;">Utilisez le formulaire pour ajouter votre premier service.</div>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="service-list">
+                @foreach (var service in Model)
+                {
+                    <div class="service-item">
+                        <div class="service-prefix">@service.Prefix</div>
+                        <div class="service-info">
+                            <div class="service-name">@service.Name</div>
+                            @if (!string.IsNullOrEmpty(service.Description))
+                            {
+                                <div class="service-desc">@service.Description</div>
+                            }
+                        </div>
+                        <span class="badge-active">
+                            <span class="active-dot"></span>
+                            Actif
+                        </span>
+                        <form asp-action="DeleteService" asp-route-id="@service.Id" method="post" style="margin:0;">
+                            <button type="submit" onclick="return confirm('Supprimer @service.Name ?')" class="btn-delete" title="Supprimer">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;">
+                                    <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                                    <path d="M10 11v6M14 11v6M9 6V4h6v2"/>
+                                </svg>
+                            </button>
+                        </form>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+</div>

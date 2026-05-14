@@ -1,0 +1,336 @@
+﻿@using System.ComponentModel.DataAnnotations
+
+@{
+    ViewData["Title"] = "Dashboard Administrateur";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<style>
+    :root {
+        --bg: #F8FAFC;
+        --surface: #FFFFFF;
+        --surface-2: #F1F5F9;
+        --border: #E2E8F0;
+        --border-soft: #F1F5F9;
+        --text: #0F172A;
+        --text-muted: #64748B;
+        --text-dim: #94A3B8;
+        --green: #16A34A;
+        --green-light: #DCFCE7;
+        --green-mid: #22C55E;
+        --amber: #D97706;
+        --amber-light: #FEF3C7;
+        --blue: #2563EB;
+        --blue-light: #EFF6FF;
+        --slate: #475569;
+    }
+
+    body {
+        background: var(--bg) !important;
+        color: var(--text) !important;
+        font-family: 'Inter', 'Segoe UI', system-ui, sans-serif !important;
+    }
+</style>
+
+<!-- Header -->
+<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:2rem;flex-wrap:wrap;gap:1rem;">
+    <div>
+        <h1 style="font-size:1.45rem;font-weight:700;color:var(--text);letter-spacing:-.02em;margin:0;">Dashboard <span style="color:var(--green);">Administrateur</span></h1>
+        <p style="color:var(--text-muted);font-size:.85rem;margin:.25rem 0 0;">Vue d'ensemble en temps réel</p>
+    </div>
+    <div style="display:flex;align-items:center;gap:.5rem;background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:.45rem .85rem;font-size:.8rem;color:var(--text-muted);">
+        <span style="width:7px;height:7px;border-radius:50%;background:var(--green-mid);display:inline-block;"></span>
+        Opérationnel &nbsp;·&nbsp; @DateTime.Now.ToString("dd/MM/yyyy HH:mm")
+    </div>
+</div>
+
+<!-- Nav shortcuts -->
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:.75rem;margin-bottom:1.75rem;">
+
+    @{
+        var navItems = new[] {
+            new { Action="Services",  Label="Services",    Sub="Gérer les services",                       Svg="<rect x='2' y='3' width='20' height='14' rx='2'/><path d='M8 21h8M12 17v4'/>" },
+            new { Action="Counters",  Label="Guichets",    Sub=((string)$"{ViewBag.Counters?.Count ?? 0} guichets"), Svg="<path d='M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/><polyline points='9 22 9 12 15 12 15 22'/>" },
+            new { Action="Users",     Label="Agents",      Sub="Gérer les agents",                         Svg="<path d='M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2'/><circle cx='9' cy='7' r='4'/><path d='M23 21v-2a4 4 0 0 0-3-3.87'/><path d='M16 3.13a4 4 0 0 1 0 7.75'/>" },
+            new { Action="Tickets",   Label="Tickets",     Sub=((string)$"{ViewBag.TotalToday} aujourd'hui"),        Svg="<path d='M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z'/>" },
+            new { Action="Analytics", Label="Analyse",   Sub="Statistiques",                             Svg="<line x1='18' y1='20' x2='18' y2='10'/><line x1='12' y1='20' x2='12' y2='4'/><line x1='6' y1='20' x2='6' y2='14'/><line x1='2' y1='20' x2='22' y2='20'/>" },
+            new { Action="Settings",  Label="Paramètres",  Sub="Configuration",                            Svg="<circle cx='12' cy='12' r='3'/><path d='M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z'/>" },
+        };
+    }
+
+    @foreach (var item in navItems)
+    {
+        <a asp-action="@item.Action"
+               style="padding:1.2rem .9rem;background:var(--surface);border:1px solid var(--border);border-radius:12px;text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:.55rem;transition:all .18s;"
+               onmouseover="this.style.borderColor='#16A34A';this.style.boxShadow='0 0 0 3px #DCFCE7'"
+               onmouseout="this.style.borderColor='#E2E8F0';this.style.boxShadow='none'">
+            <div style="width:38px;height:38px;border-radius:9px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:17px;height:17px;">
+                    @Html.Raw(item.Svg)
+                </svg>
+            </div>
+            <span style="color:var(--text);font-weight:600;font-size:.83rem;">@item.Label</span>
+            <span style="color:var(--text-muted);font-size:.72rem;text-align:center;">@item.Sub</span>
+        </a>
+    }
+</div>
+
+<!-- KPI Cards -->
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:.75rem;margin-bottom:1.75rem;">
+
+    <!-- Total tickets -->
+    <div style="padding:1.3rem;background:var(--surface);border:1px solid var(--border);border-radius:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.8rem;">
+            <span style="font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--text-muted);">Tickets aujourd'hui</span>
+            <div style="width:30px;height:30px;border-radius:8px;background:var(--blue-light);display:flex;align-items:center;justify-content:center;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;">
+                    <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
+                </svg>
+            </div>
+        </div>
+        <div style="font-size:2rem;font-weight:700;color:var(--text);line-height:1;letter-spacing:-.02em;">@ViewBag.TotalToday</div>
+        <div style="font-size:.73rem;color:var(--text-dim);margin-top:.3rem;">émis aujourd'hui</div>
+    </div>
+
+    <!-- Waiting -->
+    <div style="padding:1.3rem;background:var(--surface);border:1px solid var(--border);border-radius:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.8rem;">
+            <span style="font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--text-muted);">En attente</span>
+            <div style="width:30px;height:30px;border-radius:8px;background:var(--amber-light);display:flex;align-items:center;justify-content:center;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;">
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="12 6 12 12 16 14" />
+                </svg>
+            </div>
+        </div>
+        <div style="font-size:2rem;font-weight:700;color:var(--amber);line-height:1;letter-spacing:-.02em;">@ViewBag.WaitingNow</div>
+        <div style="font-size:.73rem;color:var(--text-dim);margin-top:.3rem;">dans la file</div>
+    </div>
+
+    <!-- Completed -->
+    <div style="padding:1.3rem;background:var(--surface);border:1px solid var(--border);border-radius:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.8rem;">
+            <span style="font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--text-muted);">Terminés</span>
+            <div style="width:30px;height:30px;border-radius:8px;background:var(--green-light);display:flex;align-items:center;justify-content:center;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;">
+                    <polyline points="20 6 9 17 4 12" />
+                </svg>
+            </div>
+        </div>
+        <div style="font-size:2rem;font-weight:700;color:var(--green);line-height:1;letter-spacing:-.02em;">@ViewBag.CompletedToday</div>
+        <div style="font-size:.73rem;color:var(--text-dim);margin-top:.3rem;">traités aujourd'hui</div>
+    </div>
+
+    <!-- Avg time -->
+    <div style="padding:1.3rem;background:var(--surface);border:1px solid var(--border);border-radius:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.8rem;">
+            <span style="font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--text-muted);">Temps moyen</span>
+            <div style="width:30px;height:30px;border-radius:8px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;">
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="12 6 12 12 14 14" />
+                </svg>
+            </div>
+        </div>
+        <div style="font-size:2rem;font-weight:700;color:var(--text);line-height:1;letter-spacing:-.02em;">@ViewBag.AvgWaitTime <span style="font-size:1rem;font-weight:400;color:var(--text-dim);">min</span></div>
+        <div style="font-size:.73rem;color:var(--text-dim);margin-top:.3rem;">durée de service</div>
+    </div>
+</div>
+
+<!-- Hourly chart -->
+<div style="padding:1.4rem;background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:1.25rem;">
+    <div style="display:flex;align-items:center;gap:.6rem;margin-bottom:1.2rem;">
+        <div style="width:28px;height:28px;border-radius:7px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;">
+                <line x1="18" y1="20" x2="18" y2="10" />
+                <line x1="12" y1="20" x2="12" y2="4" />
+                <line x1="6" y1="20" x2="6" y2="14" />
+                <line x1="2" y1="20" x2="22" y2="20" />
+            </svg>
+        </div>
+        <span style="font-weight:600;color:var(--text);font-size:.9rem;">Trafic horaire</span>
+        <span style="margin-left:auto;font-size:.7rem;font-weight:500;background:var(--surface-2);color:var(--text-muted);border:1px solid var(--border);padding:.18rem .6rem;border-radius:999px;">Aujourd'hui</span>
+    </div>
+    <canvas id="hourlyChart" height="75"></canvas>
+</div>
+
+<!-- Counters -->
+<div style="padding:1.4rem;background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:1.25rem;">
+    <div style="display:flex;align-items:center;gap:.6rem;margin-bottom:1.2rem;">
+        <div style="width:28px;height:28px;border-radius:7px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;">
+                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                <polyline points="9 22 9 12 15 12 15 22" />
+            </svg>
+        </div>
+        <span style="font-weight:600;color:var(--text);font-size:.9rem;">État des guichets</span>
+        <span style="margin-left:auto;font-size:.7rem;font-weight:500;background:var(--surface-2);color:var(--text-muted);border:1px solid var(--border);padding:.18rem .6rem;border-radius:999px;">@(ViewBag.Counters?.Count ?? 0) total</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.65rem;">
+        @foreach (var counter in ViewBag.Counters as List<QueeProject.Models.Entities.Counter> ?? new())
+        {
+            <div style="display:flex;align-items:center;gap:.8rem;padding:.85rem 1rem;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;">
+                <span style="width:8px;height:8px;border-radius:50%;flex-shrink:0;display:inline-block;background:@(counter.IsOpen ? "#22C55E" : "#CBD5E1");"></span>
+                <div style="flex:1;min-width:0;">
+                    <div style="font-size:.85rem;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">@counter.Name</div>
+                    <div style="font-size:.73rem;color:var(--text-muted);margin-top:.1rem;">@counter.Service?.Name</div>
+                </div>
+                <span style="font-size:.7rem;font-weight:600;padding:.2rem .6rem;border-radius:999px;flex-shrink:0;background:@(counter.IsOpen ? "#DCFCE7" : "#F1F5F9");color:@(counter.IsOpen ? "#16A34A" : "#94A3B8");border:1px solid @(counter.IsOpen ? "#BBF7D0" : "#E2E8F0");">
+                    @(counter.IsOpen ? "Ouvert" : "Fermé")
+                </span>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Recent tickets -->
+<div style="padding:1.4rem;background:var(--surface);border:1px solid var(--border);border-radius:12px;">
+    <div style="display:flex;align-items:center;gap:.6rem;margin-bottom:1.2rem;">
+        <div style="width:28px;height:28px;border-radius:7px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="16" y1="13" x2="8" y2="13" />
+                <line x1="16" y1="17" x2="8" y2="17" />
+            </svg>
+        </div>
+        <span style="font-weight:600;color:var(--text);font-size:.9rem;">Derniers tickets</span>
+        <span style="margin-left:auto;font-size:.7rem;font-weight:500;background:var(--surface-2);color:var(--text-muted);border:1px solid var(--border);padding:.18rem .6rem;border-radius:999px;">10 récents</span>
+    </div>
+
+    @{
+        var recentTickets = ViewBag.RecentTickets as List<QueeProject.Models.Entities.Ticket> ?? new();
+    }
+    @if (recentTickets.Any())
+    {
+        <div style="overflow-x:auto;">
+            <table style="width:100%;border-collapse:collapse;font-size:.84rem;">
+                <thead>
+                    <tr>
+                        @foreach (var h in new[] { "N° Ticket", "Service", "Heure", "Statut", "Guichet" })
+                        {
+                            <th style="padding:.55rem .85rem;text-align:left;font-size:.68rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--text-muted);border-bottom:1px solid var(--border);">@h</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var t in recentTickets)
+                    {
+                        var (bg, fg, bd) = t.Status switch
+                        {
+                            QueeProject.Models.Entities.TicketStatus.Completed => ("#DCFCE7", "#16A34A", "#BBF7D0"),
+                            QueeProject.Models.Entities.TicketStatus.Cancelled => ("#FEE2E2", "#DC2626", "#FECACA"),
+                            QueeProject.Models.Entities.TicketStatus.Waiting => ("#EFF6FF", "#2563EB", "#BFDBFE"),
+                            QueeProject.Models.Entities.TicketStatus.Called => ("#FEF3C7", "#D97706", "#FDE68A"),
+                            _ => ("#F1F5F9", "#64748B", "#E2E8F0")
+                        };
+                        var label = t.Status switch
+                        {
+                            QueeProject.Models.Entities.TicketStatus.Completed => "Terminé",
+                            QueeProject.Models.Entities.TicketStatus.Cancelled => "Annulé",
+                            QueeProject.Models.Entities.TicketStatus.Waiting => "Attente",
+                            QueeProject.Models.Entities.TicketStatus.Called => "Appelé",
+                            _ => "Absent"
+                        };
+                        <tr style="border-bottom:1px solid var(--border-soft);" onmouseover="this.style.background='#F8FAFC'" onmouseout="this.style.background='transparent'">
+                            <td style="padding:.65rem .85rem;font-weight:600;color:var(--text);font-size:.83rem;">@t.TicketNumber</td>
+                            <td style="padding:.65rem .85rem;color:var(--text-muted);font-size:.82rem;">@t.Service?.Name</td>
+                            <td style="padding:.65rem .85rem;color:var(--text-dim);font-size:.8rem;">@t.CreatedAt.ToString("HH:mm")</td>
+                            <td style="padding:.65rem .85rem;">
+                                <span style="display:inline-flex;align-items:center;gap:.28rem;padding:.18rem .6rem;border-radius:999px;font-size:.69rem;font-weight:600;text-transform:uppercase;letter-spacing:.04em;background:@bg;color:@fg;border:1px solid @bd;">
+                                    @label
+                                </span>
+                            </td>
+                            <td style="padding:.65rem .85rem;color:var(--text-dim);font-size:.82rem;">@(t.Counter?.Name ?? "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div style="text-align:center;padding:2.5rem;color:var(--text-muted);">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:32px;height:32px;margin:0 auto .65rem;display:block;opacity:.4;">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+            </svg>
+            <span style="font-size:.85rem;">Aucun ticket pour aujourd'hui</span>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        var hourlyRaw = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+                    (ViewBag.HourlyData as List<dynamic> ?? new List<dynamic>()).Select(x => new
+                    {
+                            hour = (int)x.Hour,
+                            count = (int)x.Count
+                    }).ToList()
+            ));
+
+        var labels = Array.from({length:24}, function(_,i){ return i+'h'; });
+        var data   = Array(24).fill(0);
+        hourlyRaw.forEach(function(d){ data[d.hour] = d.count; });
+
+        new Chart(document.getElementById('hourlyChart'), {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Tickets',
+                    data: data,
+                    backgroundColor: 'rgba(37,99,235,.15)',
+                    borderColor:     'rgba(37,99,235,.7)',
+                    borderWidth: 1.5,
+                    borderRadius: 5,
+                    borderSkipped: false,
+                    hoverBackgroundColor: 'rgba(37,99,235,.3)'
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#fff',
+                        borderColor: '#E2E8F0',
+                        borderWidth: 1,
+                        titleColor: '#64748B',
+                        bodyColor:  '#0F172A',
+                        padding: 10,
+                        callbacks: { label: ctx => '  ' + ctx.parsed.y + ' tickets' }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { color:'#94A3B8', font:{ size:11 } },
+                        grid:  { color:'#F1F5F9' },
+                        border:{ display:false }
+                    },
+                    x: {
+                        ticks: { color:'#94A3B8', font:{ size:11 } },
+                        grid:  { display:false },
+                        border:{ display:false }
+                    }
+                }
+            }
+        });
+
+        // SignalR — real-time updates
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl("/queueHub")
+            .withAutomaticReconnect()
+            .build();
+
+        connection.on("QueueUpdated", () => location.reload());
+
+        async function start() {
+            await connection.start();
+            await connection.invoke("JoinAdmin");
+        }
+        start();
+    </script>
+}

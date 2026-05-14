@@ -1,0 +1,196 @@
+﻿@{
+    ViewData["Title"] = "Accueil";
+}
+
+<style>
+    :root {
+        --bg:          #F8FAFC;
+        --surface:     #FFFFFF;
+        --surface-2:   #F1F5F9;
+        --border:      #E2E8F0;
+        --text:        #0F172A;
+        --text-muted:  #64748B;
+        --text-dim:    #94A3B8;
+        --green:       #16A34A;
+        --green-light: #DCFCE7;
+        --green-mid:   #22C55E;
+        --amber:       #D97706;
+        --amber-light: #FEF3C7;
+        --blue:        #2563EB;
+        --blue-light:  #EFF6FF;
+    }
+
+    body { background: var(--bg) !important; color: var(--text) !important; font-family: 'Inter','Segoe UI',system-ui,sans-serif !important; }
+
+    .hero {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: calc(100vh - 62px - 4rem);
+        text-align: center;
+        padding: 2rem 1rem;
+    }
+
+    .hero-icon {
+        width: 72px; height: 72px;
+        border-radius: 18px;
+        background: var(--green-light);
+        border: 1.5px solid #BBF7D0;
+        display: flex; align-items: center; justify-content: center;
+        margin: 0 auto 1.5rem;
+    }
+    .hero-icon svg { width: 34px; height: 34px; stroke: var(--green); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+    .hero-title {
+        font-size: 2.8rem;
+        font-weight: 800;
+        color: var(--text);
+        letter-spacing: -.04em;
+        line-height: 1.1;
+        margin-bottom: .75rem;
+    }
+    .hero-title span { color: var(--green); }
+
+    .hero-sub {
+        font-size: 1rem;
+        color: var(--text-muted);
+        max-width: 440px;
+        line-height: 1.6;
+        margin-bottom: 2rem;
+    }
+
+    .stats-row {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: .75rem;
+        margin-bottom: 2rem;
+        width: 100%;
+        max-width: 520px;
+    }
+
+    .stat-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 1.1rem .9rem;
+        transition: border-color .2s;
+    }
+    .stat-card:hover { border-color: #CBD5E1; }
+
+    .stat-icon {
+        width: 32px; height: 32px;
+        border-radius: 8px;
+        display: flex; align-items: center; justify-content: center;
+        margin: 0 auto .6rem;
+    }
+    .stat-icon svg { width: 15px; height: 15px; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+    .stat-val {
+        font-size: 1.7rem;
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: -.03em;
+        margin-bottom: .25rem;
+    }
+    .stat-val.blue  { color: var(--blue); }
+    .stat-val.green { color: var(--green); }
+    .stat-val.amber { color: var(--amber); }
+
+    .stat-label {
+        font-size: .7rem;
+        font-weight: 600;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: .06em;
+    }
+
+    .btn-ticket {
+        display: inline-flex;
+        align-items: center;
+        gap: .55rem;
+        padding: .9rem 2.5rem;
+        background: var(--green-mid);
+        color: #fff;
+        border: none;
+        border-radius: 12px;
+        font-size: 1rem;
+        font-weight: 700;
+        cursor: pointer;
+        text-decoration: none;
+        transition: background .2s, transform .15s;
+        font-family: inherit;
+    }
+    .btn-ticket:hover { background: var(--green); transform: translateY(-1px); }
+    .btn-ticket svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    .hero-footer {
+        margin-top: 1.5rem;
+        font-size: .75rem;
+        color: var(--text-dim);
+        display: flex;
+        align-items: center;
+        gap: .4rem;
+    }
+    .hero-footer-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green-mid); }
+</style>
+
+<div class="hero">
+
+    <div class="hero-icon">
+        <svg viewBox="0 0 24 24">
+            <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/>
+        </svg>
+    </div>
+
+    <h1 class="hero-title">
+        Bienvenue sur <span>Tartib</span>
+    </h1>
+    <p class="hero-sub">
+        Gérez votre attente intelligemment.<br/>
+        Prenez un ticket, suivez votre position, ne patientez plus.
+    </p>
+
+    <div class="stats-row">
+        <div class="stat-card">
+            <div class="stat-icon" style="background:var(--blue-light);">
+                <svg viewBox="0 0 24 24" style="stroke:var(--blue);">
+                    <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+                </svg>
+            </div>
+            <div class="stat-val blue">@ViewBag.WaitingCount</div>
+            <div class="stat-label">En attente</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon" style="background:var(--green-light);">
+                <svg viewBox="0 0 24 24" style="stroke:var(--green);">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+                </svg>
+            </div>
+            <div class="stat-val green">@ViewBag.OpenCounters</div>
+            <div class="stat-label">Guichets ouverts</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon" style="background:var(--amber-light);">
+                <svg viewBox="0 0 24 24" style="stroke:var(--amber);">
+                    <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 14 14"/>
+                </svg>
+            </div>
+            <div class="stat-val amber">~@ViewBag.AvgWait min</div>
+            <div class="stat-label">Attente moyenne</div>
+        </div>
+    </div>
+
+    <a asp-controller="Ticket" asp-action="New" class="btn-ticket">
+        <svg viewBox="0 0 24 24">
+            <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/>
+        </svg>
+        Prendre un ticket
+    </a>
+
+    <div class="hero-footer">
+        <span class="hero-footer-dot"></span>
+        Système opérationnel — mise à jour en temps réel
+    </div>
+
+</div>

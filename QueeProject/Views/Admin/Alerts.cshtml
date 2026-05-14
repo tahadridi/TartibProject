@@ -1,0 +1,317 @@
+﻿@model List<QueeProject.Models.Entities.ServiceAlert>
+@using QueeProject.Models.Entities
+
+@{
+    ViewData["Title"] = "Alertes";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var byService   = ViewBag.ByService as IEnumerable<dynamic> ?? new List<dynamic>();
+    int totalUnread = (int)ViewBag.TotalUnread;
+    int total       = (int)ViewBag.Total;
+}
+
+<style>
+    :root {
+        --bg:          #F8FAFC;
+        --surface:     #FFFFFF;
+        --surface-2:   #F1F5F9;
+        --border:      #E2E8F0;
+        --text:        #0F172A;
+        --text-muted:  #64748B;
+        --text-dim:    #94A3B8;
+        --green:       #16A34A;
+        --green-light: #DCFCE7;
+        --green-mid:   #22C55E;
+        --amber:       #D97706;
+        --amber-light: #FEF3C7;
+        --blue:        #2563EB;
+        --blue-light:  #EFF6FF;
+        --red:         #DC2626;
+        --red-light:   #FEF2F2;
+    }
+
+    body { background: var(--bg) !important; color: var(--text) !important; font-family: 'Inter','Segoe UI',system-ui,sans-serif !important; }
+
+    .page-title { font-size: 1.45rem; font-weight: 700; color: var(--text); margin-bottom: .25rem; letter-spacing: -.02em; }
+    .page-title span { color: var(--red); }
+    .page-subtitle { color: var(--text-muted); font-size: .85rem; margin-bottom: 1.5rem; }
+
+    .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .75rem; margin-bottom: 1.5rem; }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.1rem; text-align: center; }
+    .stat-num  { font-size: 1.9rem; font-weight: 800; line-height: 1; margin-bottom: .2rem; letter-spacing: -.02em; }
+    .stat-lbl  { font-size: .7rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em; }
+
+    .page-grid { display: grid; grid-template-columns: 300px 1fr; gap: 1.25rem; align-items: start; margin-bottom: 1.5rem; }
+    @@media (max-width: 900px) { .page-grid { grid-template-columns: 1fr; } }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.4rem; }
+
+    .card-title { font-size: .9rem; font-weight: 600; color: var(--text); margin-bottom: 1.1rem; display: flex; align-items: center; gap: .5rem; }
+    .card-title-icon { width: 28px; height: 28px; border-radius: 7px; background: var(--red-light); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .card-title-icon svg { width: 13px; height: 13px; fill: none; stroke: var(--red); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    .service-bar-item { margin-bottom: .85rem; }
+    .service-bar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: .3rem; font-size: .82rem; }
+    .service-bar-name  { font-weight: 600; color: var(--text); display: flex; align-items: center; gap: .35rem; }
+    .service-bar-count { font-weight: 700; color: var(--red); font-size: .82rem; }
+    .bar-track { height: 5px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+    .bar-fill  { height: 100%; border-radius: 999px; background: var(--red); transition: width .5s; }
+    .unread-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--red); display: inline-block; flex-shrink: 0; }
+    .unread-sub { font-size: .68rem; color: var(--red); font-weight: 600; margin-top: .18rem; }
+
+    .list-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: .85rem; }
+    .list-meta { font-size: .8rem; font-weight: 600; color: var(--text-muted); }
+
+    .btn-readall { background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: .42rem .9rem; border-radius: 8px; font-size: .8rem; font-weight: 600; cursor: pointer; transition: all .2s; font-family: inherit; }
+    .btn-readall:hover { border-color: var(--green-mid); color: var(--green); }
+
+    .alert-item {
+        display: flex; gap: .85rem; padding: .9rem 1.1rem;
+        border: 1px solid var(--border); border-radius: 11px;
+        margin-bottom: .6rem; background: var(--surface);
+        align-items: flex-start; transition: border-color .2s;
+    }
+    .alert-item:hover { border-color: #CBD5E1; }
+    .alert-item.unread { border-left: 3px solid var(--red); background: var(--red-light); border-color: #FECACA; }
+
+    .alert-icon { width: 34px; height: 34px; border-radius: 8px; background: var(--red-light); border: 1px solid #FECACA; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .alert-icon svg { width: 14px; height: 14px; fill: none; stroke: var(--red); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    .alert-content { flex: 1; min-width: 0; }
+    .alert-message { font-size: .86rem; font-weight: 600; color: var(--text); margin-bottom: .3rem; }
+    .alert-meta    { display: flex; gap: .55rem; flex-wrap: wrap; font-size: .72rem; color: var(--text-muted); align-items: center; }
+
+    .badge { display: inline-flex; align-items: center; gap: .25rem; padding: .17rem .58rem; border-radius: 999px; font-size: .7rem; font-weight: 600; }
+    .badge-unread  { background: var(--red-light);   color: #991B1B; border: 1px solid #FECACA; }
+    .badge-read    { background: var(--green-light);  color: #166534; border: 1px solid #BBF7D0; }
+    .badge-service { background: var(--blue-light);   color: #1E40AF; border: 1px solid #BFDBFE; }
+    .badge-ticket  { background: var(--surface-2);    color: var(--text-muted); border: 1px solid var(--border); font-family: 'Courier New', monospace; }
+
+    .btn-read { display: inline-flex; align-items: center; gap: .3rem; padding: .35rem .75rem; border-radius: 7px; font-weight: 600; font-size: .76rem; cursor: pointer; border: 1px solid #BBF7D0; background: var(--green-light); color: var(--green); transition: all .2s; font-family: inherit; flex-shrink: 0; }
+    .btn-read:hover { background: #BBF7D0; }
+    .btn-read svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+
+    .empty-state { text-align: center; padding: 2.5rem; color: var(--text-muted); }
+    .empty-state svg { width: 34px; height: 34px; stroke: var(--text-dim); fill: none; stroke-width: 1.5; margin: 0 auto .65rem; display: block; }
+</style>
+
+<div class="page-title">Alertes <span>& Incidents</span></div>
+<div class="page-subtitle">
+    @total alerte@(total > 1 ? "s" : "") au total —
+    <strong style="color:var(--red);">@totalUnread non lue@(totalUnread > 1 ? "s" : "")</strong>
+</div>
+
+<!-- STATS -->
+<div class="stats-row">
+    <div class="stat-card">
+        <div class="stat-num" style="color:var(--red);">@total</div>
+        <div class="stat-lbl">Total alertes</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-num" style="color:var(--red);">@totalUnread</div>
+        <div class="stat-lbl">Non lues</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-num" style="color:var(--green);">@Model.Count(a => a.IsRead)</div>
+        <div class="stat-lbl">Lues</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-num" style="color:var(--amber);">@byService.Count()</div>
+        <div class="stat-lbl">Services concernés</div>
+    </div>
+</div>
+
+<div class="page-grid">
+
+    <!-- LEFT: Chart by service -->
+    <div class="card">
+        <div class="card-title">
+            <div class="card-title-icon">
+                <svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </div>
+            Alertes par service
+        </div>
+
+        @if (!byService.Any())
+        {
+            <div class="empty-state" style="padding:1.5rem;">
+                <div style="font-size:.85rem;">Aucune alerte pour le moment.</div>
+            </div>
+        }
+        else
+        {
+            var maxTotal = (int)byService.Max(s => (int)s.Total);
+            @foreach (var s in byService)
+            {
+                int sTotal  = (int)s.Total;
+                int sUnread = (int)s.Unread;
+                int pct     = maxTotal > 0 ? (int)((double)sTotal / maxTotal * 100) : 0;
+
+                <div class="service-bar-item">
+                    <div class="service-bar-header">
+                        <span class="service-bar-name">
+                            @if (sUnread > 0) { <span class="unread-dot"></span> }
+                            @s.Service
+                        </span>
+                        <span class="service-bar-count">@sTotal</span>
+                    </div>
+                    <div class="bar-track">
+                        <div class="bar-fill" style="width:@pct%;"></div>
+                    </div>
+                    @if (sUnread > 0)
+                    {
+                        <div class="unread-sub">@sUnread non lue@(sUnread > 1 ? "s" : "")</div>
+                    }
+                </div>
+            }
+
+            <div style="margin-top:1.25rem;">
+                <canvas id="alertChart" height="190"></canvas>
+            </div>
+        }
+    </div>
+
+    <!-- RIGHT: Alert list -->
+    <div>
+        <div class="list-header">
+            <span class="list-meta">@Model.Count alerte@(Model.Count > 1 ? "s" : "")</span>
+            @if (totalUnread > 0)
+            {
+                <form asp-action="MarkAllAlertsRead" method="post" style="margin:0;">
+                    <button type="submit" class="btn-readall">Tout marquer comme lu</button>
+                </form>
+            }
+        </div>
+
+        @if (!Model.Any())
+        {
+            <div class="card">
+                <div class="empty-state">
+                    <svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                    <div style="font-size:.92rem;font-weight:600;color:var(--text);margin-bottom:.3rem;">Aucune alerte</div>
+                    <div style="font-size:.82rem;">Tout fonctionne normalement.</div>
+                </div>
+            </div>
+        }
+        else
+        {
+            @foreach (var alert in Model)
+            {
+                <div class="alert-item @(alert.IsRead ? "" : "unread")">
+                    <div class="alert-icon">
+                        <svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    </div>
+                    <div class="alert-content">
+                        <div class="alert-message">@alert.Message</div>
+                        <div class="alert-meta">
+                            <span class="badge @(alert.IsRead ? "badge-read" : "badge-unread")">
+                                @(alert.IsRead ? "Lu" : "Non lu")
+                            </span>
+                            <span class="badge badge-service">@alert.Service?.Name</span>
+                            @if (alert.Ticket != null)
+                            {
+                                <span class="badge badge-ticket">@alert.Ticket.TicketNumber</span>
+                            }
+                            <span>@alert.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
+                        </div>
+                    </div>
+                    @if (!alert.IsRead)
+                    {
+                        <form asp-action="MarkAlertRead" asp-route-id="@alert.Id" method="post" style="margin:0;">
+                            <button type="submit" class="btn-read">
+                                <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                                Lu
+                            </button>
+                        </form>
+                    }
+
+                    @* For reclamations we only show a 'Lu' button. For force-close alerts we still allow approve/reject below. *@
+                    @if (alert.Type == AlertType.ClosedService && alert.CounterId != null)
+                    {
+                        if (!alert.IsProcessed)
+                        {
+                            <div style="display:flex;gap:.5rem;margin-left:12px;">
+                                <form asp-action="ApproveClose" method="post" style="margin:0;">
+                                    <input type="hidden" name="alertId" value="@alert.Id" />
+                                    <input type="hidden" name="approve" value="true" />
+                                    <button type="submit" class="btn-read" title="Approuver la fermeture">
+                                        <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                                        Approuver
+                                    </button>
+                                </form>
+                                <form asp-action="ApproveClose" method="post" style="margin:0;">
+                                    <input type="hidden" name="alertId" value="@alert.Id" />
+                                    <input type="hidden" name="approve" value="false" />
+                                    <button type="submit" class="btn-read" style="background:#FEE2E2;border-color:#FECACA;color:#991B1B;" title="Rejeter la fermeture">
+                                        <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                                        Rejeter
+                                    </button>
+                                </form>
+                            </div>
+                        }
+                        else
+                        {
+                            if (alert.IsApproved == true)
+                            {
+                                <div style="margin-left:12px;"><span class="badge badge-read">Fermeture approuvée</span></div>
+                            }
+                            else
+                            {
+                                <div style="margin-left:12px;"><span class="badge badge-service">Fermeture rejetée</span></div>
+                            }
+                        }
+                    }
+                </div>
+            }
+        }
+    </div>
+</div>
+
+@section Scripts {
+<script>
+@if (byService.Any())
+{
+    var labels = byService.Select(s => (string)s.Service).ToArray();
+    var values = byService.Select(s => (int)s.Total).ToArray();
+    <text>
+    new Chart(document.getElementById('alertChart'), {
+        type: 'doughnut',
+        data: {
+            labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(labels)),
+            datasets: [{
+                data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(values)),
+                backgroundColor: [
+                    'rgba(220,38,38,.8)',
+                    'rgba(249,115,22,.8)',
+                    'rgba(234,179,8,.8)',
+                    'rgba(37,99,235,.8)',
+                    'rgba(139,92,246,.8)',
+                    'rgba(16,185,129,.8)'
+                ].slice(0, @values.Length),
+                borderWidth: 2,
+                borderColor: '#fff',
+                hoverOffset: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            cutout: '65%',
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { color: '#64748B', padding: 12, boxWidth: 11 }
+                },
+                tooltip: {
+                    backgroundColor: '#fff',
+                    borderColor: '#E2E8F0',
+                    borderWidth: 1,
+                    titleColor: '#64748B',
+                    bodyColor: '#0F172A',
+                    padding: 10
+                }
+            }
+        }
+    });
+    </text>
+}
+</script>
+}

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] – Tartib Agent</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="~/css/smartqueue.css" asp-append-version="true"/>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/7.0.5/signalr.min.js"></script>
+</head>
+<body>
+
+<!-- NAVBAR SIMPLE AGENT ONLY -->
+    <div class="topnav-wrap" >
+    <nav class="topnav">
+        <a class="logo" asp-controller="Home" asp-action="Index">
+            <div class="logo-mark">
+                <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                    <circle cx="9" cy="7" r="4"/>
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                </svg>
+            </div>
+            Tartib – Agent
+        </a>
+
+        <a class="nav-link" href="#" onclick="openReclamationModal();return false;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4"/>
+                <path d="M7 8h10M7 12h6" />
+            </svg>
+            Réclamations
+        </a>
+
+        <div class="nav-divider"></div>
+
+        <a class="nav-link" asp-controller="Agent" asp-action="Dashboard">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <line x1="19" x2="19" y1="8" y2="14"/>
+                <line x1="22" x2="16" y1="11" y2="11"/>
+            </svg>
+            Mon Guichet
+        </a>
+
+        <form asp-controller="Account" asp-action="Logout" method="post" style="display:inline;margin-left:auto;">
+            <button type="submit" class="nav-btn-logout">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                    <polyline points="16 17 21 12 16 7"/>
+                    <line x1="21" x2="9" y1="12" y2="12"/>
+                </svg>
+                Déconnexion
+            </button>
+        </form>
+    </nav>
+</div>
+
+<div class="main">
+    @RenderBody()
+</div>
+
+    <!-- Reclamation modal container and script -->
+    <div id="reclamation-modal-root"></div>
+    <script>
+        function openReclamationModal(){
+            if(document.getElementById('reclamation-modal')) return;
+            const root = document.getElementById('reclamation-modal-root');
+            const div = document.createElement('div');
+            div.id = 'reclamation-modal';
+            div.style.position = 'fixed'; div.style.left='0'; div.style.top='0'; div.style.width='100%'; div.style.height='100%'; div.style.background='rgba(2,6,23,0.45)'; div.style.display='flex'; div.style.alignItems='center'; div.style.justifyContent='center'; div.style.zIndex='2147483647';
+            div.innerHTML = '\n                <div style="width:520px;max-width:94%;background:white;border-radius:12px;padding:1.1rem;border:1px solid #E6EEF1;box-shadow:0 12px 30px rgba(2,6,23,0.08);">\n                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.6rem;">\n                        <div style="font-weight:800;font-size:1rem;color:#0F172A;">Envoyer une réclamation</div>\n                        <button id="reclamation-close" style="background:transparent;border:none;font-size:1.2rem;cursor:pointer;">&times;</button>\n                    </div>\n                    <form method="post" action="/Agent/SendReclamation">\n                        <input type="hidden" name="counterId" value="' + (document.querySelector('[name=counterId]')?.value || '') + '" />\n                        <input name="subject" placeholder="Sujet" style="width:100%;padding:.6rem;border-radius:8px;border:1px solid #E2E8F0;margin-bottom:.6rem;" />\n                        <textarea name="message" placeholder="Détaillez votre réclamation..." rows="6" style="width:100%;padding:.6rem;border-radius:8px;border:1px solid #E2E8F0;margin-bottom:.6rem;"></textarea>\n                        <div style="display:flex;gap:.5rem;justify-content:flex-end;">\n                            <button type="button" id="reclamation-cancel" class="btn btn-ghost">Annuler</button>\n                            <button type="submit" class="btn btn-primary">Envoyer</button>\n                        </div>\n                    </form>\n                </div>\n            ';
+            root.appendChild(div);
+            document.getElementById('reclamation-close').addEventListener('click', closeReclamationModal);
+            document.getElementById('reclamation-cancel').addEventListener('click', closeReclamationModal);
+        }
+        function closeReclamationModal(){ const m=document.getElementById('reclamation-modal'); if(m) m.remove(); }
+    </script>
+
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

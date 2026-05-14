@@ -1,0 +1,226 @@
+@model List<QueeProject.Models.Entities.AuditLog>
+@using QueeProject.Models.Entities
+
+@{
+    ViewData["Title"] = "Logs d'audit";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var actions     = ViewBag.Actions as List<string> ?? new();
+    var curAction   = ViewBag.Action  as string;
+    var curRole     = ViewBag.Role    as string;
+    int currentPage = (int)ViewBag.CurrentPage;
+    int totalPages  = (int)ViewBag.TotalPages;
+    int total       = (int)ViewBag.Total;
+}
+
+<style>
+    :root {
+        --bg:           #F8FAFC;
+        --surface:      #FFFFFF;
+        --surface-2:    #F1F5F9;
+        --border:       #E2E8F0;
+        --text:         #0F172A;
+        --text-muted:   #64748B;
+        --text-dim:     #94A3B8;
+        --green:        #16A34A;
+        --green-light:  #DCFCE7;
+        --green-mid:    #22C55E;
+        --amber:        #D97706;
+        --amber-light:  #FEF3C7;
+        --red:          #DC2626;
+        --red-light:    #FEF2F2;
+        --blue:         #2563EB;
+        --blue-light:   #EFF6FF;
+    }
+
+    body { background: var(--bg) !important; color: var(--text) !important; font-family: 'Inter','Segoe UI',system-ui,sans-serif !important; }
+
+    .page-title { font-size: 1.45rem; font-weight: 700; color: var(--text); margin-bottom: .25rem; letter-spacing: -.02em; }
+    .page-title span { color: var(--green); }
+    .page-subtitle { color: var(--text-muted); font-size: .85rem; margin-bottom: 1.5rem; }
+
+    .filter-bar { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 1.25rem; display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end; }
+    .filter-group { display: flex; flex-direction: column; gap: .3rem; flex: 1; min-width: 150px; }
+    .filter-label { font-size: .7rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em; }
+
+    .form-control { padding: .55rem .85rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text); font-size: .86rem; outline: none; font-family: inherit; transition: border .2s, box-shadow .2s; box-sizing: border-box; width: 100%; }
+    .form-control:focus { border-color: var(--green-mid); box-shadow: 0 0 0 3px rgba(34,197,94,.1); background: #fff; }
+
+    .btn { display: inline-flex; align-items: center; gap: .4rem; padding: .55rem 1rem; border-radius: 8px; font-weight: 600; font-size: .85rem; cursor: pointer; border: none; transition: all .2s; text-decoration: none; white-space: nowrap; }
+    .btn-primary { background: var(--green-mid); color: #fff; }
+    .btn-primary:hover { background: var(--green); }
+    .btn-ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-ghost:hover { border-color: #CBD5E1; }
+
+    .table-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 1.25rem; }
+    .table-header { padding: .85rem 1.25rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: var(--surface-2); }
+    .table-title { font-weight: 600; color: var(--text); font-size: .88rem; }
+
+    table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+    th { padding: .6rem 1rem; text-align: left; font-size: .68rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); background: var(--surface-2); border-bottom: 1px solid var(--border); }
+    td { padding: .7rem 1rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tbody tr:hover { background: var(--surface-2); }
+    tbody tr:last-child td { border-bottom: none; }
+
+    .severity-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .sev-info     { background: var(--green-mid); }
+    .sev-warning  { background: var(--amber); }
+    .sev-critical { background: var(--red); }
+
+    .badge { display: inline-flex; align-items: center; gap: .28rem; padding: .18rem .6rem; border-radius: 999px; font-size: .7rem; font-weight: 600; }
+    .badge-info     { background: var(--green-light); color: #166534; border: 1px solid #BBF7D0; }
+    .badge-warning  { background: var(--amber-light);  color: #92400E; border: 1px solid #FDE68A; }
+    .badge-critical { background: var(--red-light);    color: #991B1B; border: 1px solid #FECACA; }
+
+    .action-badge { display: inline-block; padding: .16rem .55rem; border-radius: 6px; font-size: .7rem; font-weight: 600; font-family: 'Courier New', monospace; background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border); }
+    .role-badge { display: inline-block; padding: .16rem .55rem; border-radius: 6px; font-size: .7rem; font-weight: 600; background: var(--blue-light); color: var(--blue); border: 1px solid #BFDBFE; }
+    .ip-text { font-family: 'Courier New', monospace; font-size: .73rem; color: var(--text-dim); }
+    .text-muted { color: var(--text-muted); font-size: .78rem; }
+
+    .pagination { display: flex; gap: .4rem; align-items: center; justify-content: center; flex-wrap: wrap; }
+    .page-btn { padding: .38rem .8rem; border-radius: 7px; font-size: .83rem; font-weight: 600; border: 1px solid var(--border); background: var(--surface); color: var(--text); text-decoration: none; transition: all .2s; }
+    .page-btn:hover { border-color: var(--green-mid); color: var(--green); }
+    .page-btn.active { background: var(--green-mid); color: #fff; border-color: var(--green-mid); }
+    .page-btn.disabled { opacity: .35; pointer-events: none; }
+
+    .empty-state { text-align: center; padding: 3rem; color: var(--text-muted); }
+    .empty-state svg { width: 36px; height: 36px; stroke: var(--text-dim); fill: none; stroke-width: 1.5; margin: 0 auto .75rem; display: block; }
+</style>
+
+<div class="page-title">Logs <span>d'Audit</span></div>
+<div class="page-subtitle">Traçabilité complète — @total entrée@(total > 1 ? "s" : "") au total</div>
+
+<!-- FILTER BAR -->
+<div class="filter-bar">
+    <form method="get" style="display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-end;width:100%;">
+        <div class="filter-group">
+            <label class="filter-label">Action</label>
+            <select name="actionFilter" class="form-control">
+                <option value="">Toutes les actions</option>
+               @foreach (var a in actions)
+{
+    if (curAction == a)
+    {
+        <option value="@a" selected>@a</option>
+    }
+    else
+    {
+        <option value="@a">@a</option>
+    }
+}
+            </select>
+        </div>
+        <div class="filter-group">
+            <label class="filter-label">Rôle</label>
+            <select name="role" class="form-control">
+                <option value="">Tous les rôles</option>
+               @foreach (var r in new[]{"Admin","Agent"})
+{
+    if (curRole == r)
+    {
+        <option value="@r" selected>@r</option>
+    }
+    else
+    {
+        <option value="@r">@r</option>
+    }
+}
+            </select>
+        </div>
+        <div style="display:flex;gap:.5rem;align-items:flex-end;">
+            <button type="submit" class="btn btn-primary">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;">
+                    <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+                </svg>
+                Filtrer
+            </button>
+            <a href="/Admin/Logs" class="btn btn-ghost">Réinitialiser</a>
+        </div>
+    </form>
+</div>
+
+<!-- TABLE -->
+<div class="table-card">
+    <div class="table-header">
+        <span class="table-title">Page @currentPage / @totalPages — @Model.Count entrée@(Model.Count > 1 ? "s" : "")</span>
+        <div style="display:flex;gap:.75rem;font-size:.75rem;color:var(--text-muted);">
+            <span style="display:flex;align-items:center;gap:.3rem;"><span class="severity-dot sev-info"></span> Info</span>
+            <span style="display:flex;align-items:center;gap:.3rem;"><span class="severity-dot sev-warning"></span> Avertissement</span>
+            <span style="display:flex;align-items:center;gap:.3rem;"><span class="severity-dot sev-critical"></span> Critique</span>
+        </div>
+    </div>
+
+    @if (Model.Any())
+    {
+        <div style="overflow-x:auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width:8px;"></th>
+                        <th>Date & Heure</th>
+                        <th>Utilisateur</th>
+                        <th>Rôle</th>
+                        <th>Action</th>
+                        <th>Entité</th>
+                        <th>Détails</th>
+                        <th>IP</th>
+                        <th>Sévérité</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var log in Model)
+                    {
+                        var sevDot   = log.Severity switch { AuditSeverity.Warning => "sev-warning", AuditSeverity.Critical => "sev-critical", _ => "sev-info" };
+                        var sevBadge = log.Severity switch { AuditSeverity.Warning => "badge-warning", AuditSeverity.Critical => "badge-critical", _ => "badge-info" };
+                        var sevLabel = log.Severity switch { AuditSeverity.Warning => "Avertissement", AuditSeverity.Critical => "Critique", _ => "Info" };
+
+                        <tr>
+                            <td style="padding-left:1rem;"><span class="severity-dot @sevDot"></span></td>
+                            <td>
+                                <div style="font-weight:600;font-size:.84rem;color:var(--text);">@log.CreatedAt.ToLocalTime().ToString("HH:mm:ss")</div>
+                                <div class="text-muted">@log.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")</div>
+                            </td>
+                            <td style="font-weight:600;font-size:.84rem;">@(log.UserName ?? "Système")</td>
+                            <td>
+                                @if (!string.IsNullOrEmpty(log.UserRole))
+                                { <span class="role-badge">@log.UserRole</span> }
+                                else
+                                { <span class="text-muted">—</span> }
+                            </td>
+                            <td><span class="action-badge">@log.Action</span></td>
+                            <td>
+                                <div style="font-size:.82rem;font-weight:600;color:var(--text);">@log.Entity</div>
+                                @if (log.EntityId.HasValue) { <div class="text-muted">#@log.EntityId</div> }
+                            </td>
+                            <td style="max-width:260px;font-size:.82rem;color:var(--text);">@log.Details</td>
+                            <td><span class="ip-text">@(log.IpAddress ?? "—")</span></td>
+                            <td><span class="badge @sevBadge">@sevLabel</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="empty-state">
+            <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <div style="font-weight:600;font-size:.95rem;color:var(--text);margin-bottom:.3rem;">Aucun log trouvé</div>
+            <div style="font-size:.84rem;">Les actions seront enregistrées automatiquement.</div>
+        </div>
+    }
+</div>
+
+<!-- PAGINATION -->
+@if (totalPages > 1)
+{
+    <div class="pagination">
+        <a href="?page=@(currentPage-1)&actionFilter=@curAction&role=@curRole" class="page-btn @(currentPage<=1?"disabled":"")">← Précédent</a>
+        @for (int i = Math.Max(1, currentPage-2); i <= Math.Min(totalPages, currentPage+2); i++)
+        {
+            <a href="?page=@i&actionFilter=@curAction&role=@curRole" class="page-btn @(i==currentPage?"active":"")">@i</a>
+        }
+        <a href="?page=@(currentPage+1)&actionFilter=@curAction&role=@curRole" class="page-btn @(currentPage>=totalPages?"disabled":"")">Suivant →</a>
+    </div>
+}
+
+}

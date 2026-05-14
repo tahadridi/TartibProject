@@ -1,0 +1,357 @@
+﻿@{
+    ViewData["Title"] = "Historique";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var tickets    = ViewBag.Tickets    as List<QueeProject.Models.Entities.Ticket> ?? new();
+    var dailyStats = ViewBag.DailyStats as IEnumerable<dynamic> ?? new List<dynamic>();
+}
+
+<style>
+    :root {
+        --primary:       #22C55E;
+        --primary-dark:  #16A34A;
+        --primary-light: #86EFAC;
+        --bg:            #F0FDF4;
+        --surface:       #FFFFFF;
+        --text:          #14532D;
+        --text-muted:    #4D7C0F;
+        --accent:        #84CC16;
+        --border:        #DCFCE7;
+        --danger:        #EF4444;
+        --warning:       #F59E0B;
+    }
+
+    body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; }
+
+    .section-title {
+        font-size: 1.6rem;
+        font-weight: 800;
+        color: var(--text);
+        margin-bottom: 1.5rem;
+    }
+    .section-title span { color: var(--primary); }
+
+    .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 1.5rem;
+        box-shadow: 0 2px 12px rgba(34,197,94,.08);
+    }
+    .card.mb-3 { margin-bottom: 1.5rem; }
+
+    .card-title {
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--primary-dark);
+        margin-bottom: 1.25rem;
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+    }
+
+    /* Filter form */
+    .form-label {
+        font-size: .85rem;
+        font-weight: 600;
+        color: var(--text-muted);
+        display: block;
+        margin-bottom: .4rem;
+    }
+    .form-control {
+        width: 100%;
+        padding: .65rem 1rem;
+        border: 1.5px solid var(--border);
+        border-radius: 10px;
+        background: var(--bg);
+        color: var(--text);
+        font-size: .9rem;
+        outline: none;
+        transition: border .2s;
+    }
+    .form-control:focus { border-color: var(--primary); }
+
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: .5rem;
+        padding: .65rem 1.4rem;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: .9rem;
+        cursor: pointer;
+        border: none;
+        transition: all .2s;
+    }
+    .btn svg { width: 16px; height: 16px; }
+    .btn-primary {
+        background: var(--primary);
+        color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-dark); }
+
+    /* Stats grid */
+    .grid3 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .stat {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        padding: 1.5rem 1rem;
+        gap: .5rem;
+    }
+    .stat-icon {
+        width: 48px; height: 48px;
+        border-radius: 14px;
+        background: #DCFCE7;
+        display: flex; align-items: center; justify-content: center;
+    }
+    .stat-icon svg { width: 22px; height: 22px; stroke: var(--primary-dark); }
+    .stat-icon.green { background: #DCFCE7; }
+    .stat-icon.green svg { stroke: var(--primary-dark); }
+    .stat-icon.red { background: #FEE2E2; }
+    .stat-icon.red svg { stroke: #DC2626; }
+
+    .stat-val {
+        font-size: 2.2rem;
+        font-weight: 800;
+        line-height: 1;
+    }
+    .stat-val.blue  { color: var(--primary); }
+    .stat-val.green { color: var(--primary-dark); }
+    .stat-val.red   { color: var(--danger); }
+    .stat-label { font-size: .85rem; color: var(--text-muted); font-weight: 500; }
+
+    /* Table */
+    table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+    thead tr { border-bottom: 2px solid var(--border); }
+    th {
+        padding: .75rem 1rem;
+        text-align: left;
+        color: var(--primary-dark);
+        font-weight: 700;
+        font-size: .82rem;
+        text-transform: uppercase;
+        letter-spacing: .04em;
+    }
+    tbody tr {
+        border-bottom: 1px solid var(--border);
+        transition: background .15s;
+    }
+    tbody tr:hover { background: #F0FDF4; }
+    td { padding: .75rem 1rem; color: var(--text); }
+    .ticket-num { font-weight: 700; color: var(--primary-dark); font-family: monospace; }
+    .text-muted  { color: var(--text-muted); }
+
+    /* Badges */
+    .badge {
+        display: inline-block;
+        padding: .25rem .75rem;
+        border-radius: 999px;
+        font-size: .78rem;
+        font-weight: 600;
+    }
+    .badge-waiting   { background: #FEF9C3; color: #854D0E; }
+    .badge-called    { background: #DBEAFE; color: #1E40AF; }
+    .badge-done      { background: #DCFCE7; color: #166534; }
+    .badge-cancelled { background: #FEE2E2; color: #991B1B; }
+    .badge-absent    { background: #FEF3C7; color: #92400E; }
+    .badge-closed    { background: #F1F5F9; color: #475569; }
+</style>
+
+<div class="section-title">Historique <span>des Tickets</span></div>
+
+<!-- Filtre dates -->
+<div class="card mb-3">
+    <form method="get" style="display:flex;gap:1rem;align-items:flex-end;flex-wrap:wrap;">
+        <div style="flex:1;min-width:150px;">
+            <label class="form-label">Du</label>
+            <input type="date" name="from" value="@ViewBag.From" class="form-control" />
+        </div>
+        <div style="flex:1;min-width:150px;">
+            <label class="form-label">Au</label>
+            <input type="date" name="to" value="@ViewBag.To" class="form-control" />
+        </div>
+        <button type="submit" class="btn btn-primary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+            </svg>
+            Filtrer
+        </button>
+    </form>
+</div>
+
+<!-- Stats résumé -->
+<div class="grid3">
+    <div class="card stat">
+        <div class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/>
+            </svg>
+        </div>
+        <div class="stat-val blue">@ViewBag.Total</div>
+        <div class="stat-label">Total tickets</div>
+    </div>
+    <div class="card stat">
+        <div class="stat-icon green">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+            </svg>
+        </div>
+        <div class="stat-val green">@ViewBag.Completed</div>
+        <div class="stat-label">Terminés</div>
+    </div>
+    <div class="card stat">
+        <div class="stat-icon red">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/>
+            </svg>
+        </div>
+        <div class="stat-val red">@ViewBag.Cancelled</div>
+        <div class="stat-label">Annulés</div>
+    </div>
+</div>
+
+<!-- Graphique par jour -->
+<div class="card mb-3">
+    <div class="card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;stroke:var(--primary)">
+            <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/>
+            <line x1="6" y1="20" x2="6" y2="14"/>
+        </svg>
+        Tickets par jour
+    </div>
+    <canvas id="historyChart" height="80"></canvas>
+</div>
+
+<!-- Tableau tickets -->
+<div class="card">
+    <div class="card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;stroke:var(--primary)">
+            <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+            <rect x="9" y="3" width="6" height="4" rx="1"/>
+        </svg>
+        Détail — @tickets.Count tickets
+    </div>
+
+    @if (tickets.Any())
+    {
+        <div style="overflow-x:auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>N° Ticket</th>
+                        <th>Service</th>
+                        <th>Date</th>
+                        <th>Heure</th>
+                        <th>Statut</th>
+                        <th>Guichet</th>
+                        <th>Durée</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var t in tickets)
+                    {
+                        var duree = t.CompletedAt.HasValue
+                            ? $"{(int)(t.CompletedAt.Value - t.CreatedAt).TotalMinutes} min"
+                            : "—";
+                        var badgeClass = t.Status switch {
+                            QueeProject.Models.Entities.TicketStatus.Waiting   => "badge-waiting",
+                            QueeProject.Models.Entities.TicketStatus.Called    => "badge-called",
+                            QueeProject.Models.Entities.TicketStatus.Completed => "badge-done",
+                            QueeProject.Models.Entities.TicketStatus.Cancelled => "badge-cancelled",
+                            QueeProject.Models.Entities.TicketStatus.Absent    => "badge-absent",
+                            _ => "badge-closed"
+                        };
+                        var statusLabel = t.Status switch {
+                            QueeProject.Models.Entities.TicketStatus.Waiting   => "En attente",
+                            QueeProject.Models.Entities.TicketStatus.Called    => "Appelé",
+                            QueeProject.Models.Entities.TicketStatus.Completed => "Terminé",
+                            QueeProject.Models.Entities.TicketStatus.Cancelled => "Annulé",
+                            QueeProject.Models.Entities.TicketStatus.Absent    => "Absent",
+                            _ => t.Status.ToString()
+                        };
+                        <tr>
+                            <td class="ticket-num">@t.TicketNumber</td>
+                            <td>@t.Service?.Name</td>
+                            <td class="text-muted">@t.CreatedAt.ToString("dd/MM/yyyy")</td>
+                            <td class="text-muted">@t.CreatedAt.ToString("HH:mm")</td>
+                            <td><span class="badge @badgeClass">@statusLabel</span></td>
+                            <td class="text-muted">@(t.Counter?.Name ?? "—")</td>
+                            <td class="text-muted">@duree</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div style="padding:3rem;text-align:center;color:var(--text-muted);">
+            <div style="font-size:2.5rem;margin-bottom:.75rem;">📭</div>
+            Aucun ticket sur cette période.
+        </div>
+    }
+</div>
+
+@section Scripts {
+<script>
+const stats = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+    dailyStats.Select(x => new {
+        date      = (string)x.Date,
+        total     = (int)x.Total,
+        completed = (int)x.Completed,
+        cancelled = (int)x.Cancelled
+    })
+));
+
+new Chart(document.getElementById('historyChart'), {
+    type: 'bar',
+    data: {
+        labels: stats.map(s => s.date),
+        datasets: [
+            {
+                label: 'Terminés',
+                data: stats.map(s => s.completed),
+                backgroundColor: 'rgba(34,197,94,.75)',
+                borderRadius: 6
+            },
+            {
+                label: 'Annulés',
+                data: stats.map(s => s.cancelled),
+                backgroundColor: 'rgba(239,68,68,.5)',
+                borderRadius: 6
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { labels: { color: '#4D7C0F' } } },
+        scales: {
+            y: {
+                beginAtZero: true,
+                stacked: true,
+                ticks: { color: '#4D7C0F' },
+                grid: { color: 'rgba(220,252,231,.8)' }
+            },
+            x: {
+                stacked: true,
+                ticks: { color: '#4D7C0F' },
+                grid: { display: false }
+            }
+        }
+    }
+});
+</script>
+}

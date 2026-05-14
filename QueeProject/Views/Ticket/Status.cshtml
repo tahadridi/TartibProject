@@ -1,0 +1,366 @@
+﻿@model QueeProject.Models.Entities.Ticket
+@{
+    ViewData["Title"] = "Suivi Ticket";
+    int position      = ViewBag.Position ?? 0;
+    int estimatedTime = ViewBag.EstimatedTime ?? 0;
+}
+
+<style>
+    :root {
+        --bg:          #F8FAFC;
+        --surface:     #FFFFFF;
+        --surface-2:   #F1F5F9;
+        --border:      #E2E8F0;
+        --text:        #0F172A;
+        --text-muted:  #64748B;
+        --text-dim:    #94A3B8;
+        --green:       #16A34A;
+        --green-light: #DCFCE7;
+        --green-mid:   #22C55E;
+        --amber:       #D97706;
+        --amber-light: #FEF3C7;
+        --blue:        #2563EB;
+        --blue-light:  #EFF6FF;
+        --red:         #DC2626;
+        --red-light:   #FEF2F2;
+        --violet:      #7C3AED;
+        --violet-light:#EDE9FE;
+    }
+
+    body { background: var(--bg) !important; color: var(--text) !important; font-family: 'Inter','Segoe UI',system-ui,sans-serif !important; }
+
+    .status-wrapper { max-width: 460px; margin: 0 auto; padding: 1.5rem 0; }
+
+    .ticket-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 2rem 1.5rem;
+        text-align: center;
+        margin-bottom: 1rem;
+        position: relative;
+        overflow: hidden;
+        transition: border-color .3s;
+    }
+    .ticket-card.called {
+        border-color: var(--green-mid);
+        background: #F0FDF4;
+    }
+    .ticket-card::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 3px;
+        background: var(--green-mid);
+        border-radius: 16px 16px 0 0;
+    }
+
+    .ticket-service {
+        font-size: .75rem;
+        font-weight: 600;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: .07em;
+        margin-bottom: .75rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: .4rem;
+    }
+    .ticket-service svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+    .ticket-number {
+        font-size: 4rem;
+        font-weight: 800;
+        color: var(--text);
+        font-family: 'Courier New', monospace;
+        letter-spacing: -.04em;
+        line-height: 1;
+        margin-bottom: .85rem;
+    }
+    .ticket-card.called .ticket-number { color: var(--green); }
+
+    .badge { display: inline-flex; align-items: center; gap: .3rem; padding: .28rem .75rem; border-radius: 999px; font-size: .75rem; font-weight: 700; }
+    .badge-waiting   { background: var(--amber-light); color: #92400E; border: 1px solid #FDE68A; }
+    .badge-called    { background: var(--green-light); color: var(--green); border: 1px solid #BBF7D0; }
+    .badge-done      { background: var(--surface-2);   color: var(--text-muted); border: 1px solid var(--border); }
+    .badge-cancelled { background: var(--red-light);   color: var(--red); border: 1px solid #FECACA; }
+
+    .called-banner {
+        display: flex;
+        align-items: flex-start;
+        gap: .85rem;
+        padding: 1.1rem 1.25rem;
+        background: var(--green-light);
+        border: 1.5px solid #BBF7D0;
+        border-radius: 12px;
+        margin-bottom: 1rem;
+        animation: bannerPulse 2s ease-in-out infinite;
+    }
+    @@keyframes bannerPulse { 0%,100%{border-color:#BBF7D0} 50%{border-color:var(--green-mid)} }
+
+    .called-banner-icon {
+        width: 40px; height: 40px;
+        border-radius: 10px;
+        background: #BBF7D0;
+        display: flex; align-items: center; justify-content: center;
+        flex-shrink: 0;
+    }
+    .called-banner-icon svg { width: 20px; height: 20px; fill: none; stroke: var(--green); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .called-banner-title { font-size: .95rem; font-weight: 700; color: var(--green); margin-bottom: .2rem; }
+    .called-banner-sub   { font-size: .83rem; color: #166534; }
+    .called-banner-sub strong { font-weight: 700; }
+
+    .position-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 1.25rem;
+        margin-bottom: 1rem;
+    }
+    .position-card-title {
+        font-size: .72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .08em;
+        color: var(--text-dim);
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        gap: .4rem;
+    }
+    .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green-mid); animation: pulse 1.5s infinite; display: inline-block; }
+    @@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+    .position-row { display: flex; justify-content: space-between; align-items: center; }
+
+    .position-left .pos-num {
+        font-size: 2.8rem;
+        font-weight: 800;
+        color: var(--blue);
+        font-family: 'Courier New', monospace;
+        letter-spacing: -.03em;
+        line-height: 1;
+    }
+    .position-left .pos-label { font-size: .78rem; color: var(--text-muted); margin-top: .2rem; }
+
+    .position-right { text-align: right; }
+    .position-right .time-val { font-size: 1.3rem; font-weight: 700; color: var(--amber); }
+    .position-right .time-label { font-size: .75rem; color: var(--text-muted); margin-top: .15rem; }
+
+    .progress-track {
+        height: 4px;
+        background: var(--surface-2);
+        border-radius: 999px;
+        margin-top: 1rem;
+        overflow: hidden;
+    }
+    .progress-fill {
+        height: 100%;
+        background: var(--green-mid);
+        border-radius: 999px;
+        transition: width .5s ease;
+    }
+
+    .btn-cancel {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: .45rem;
+        width: 100%;
+        padding: .65rem;
+        background: var(--red-light);
+        color: var(--red);
+        border: 1px solid #FECACA;
+        border-radius: 9px;
+        font-size: .88rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background .2s;
+        font-family: inherit;
+    }
+    .btn-cancel:hover { background: #FECACA; }
+    .btn-cancel svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    .info-row {
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+        padding: .65rem .85rem;
+        background: var(--surface-2);
+        border-radius: 8px;
+        font-size: .78rem;
+        color: var(--text-muted);
+        margin-bottom: 1rem;
+    }
+    .info-row svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+</style>
+
+<div class="status-wrapper">
+
+    @if (TempData["Message"] != null)
+    {
+        <div class="info-row">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            @TempData["Message"]
+        </div>
+    }
+
+    <!-- Main ticket card -->
+    <div class="ticket-card @(Model.Status == QueeProject.Models.Entities.TicketStatus.Called ? "called" : "")" id="ticketCard">
+        <div class="ticket-service">
+            <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+            @Model.Service?.Name
+            <span style="color:var(--text-dim);">·</span>
+            @Model.CreatedAt.ToString("HH:mm")
+        </div>
+
+        <div class="ticket-number" id="ticketNumDisplay">@Model.TicketNumber</div>
+
+        @switch (Model.Status)
+        {
+            case QueeProject.Models.Entities.TicketStatus.Waiting:
+                <span class="badge badge-waiting" id="statusBadge">En attente</span>
+                break;
+            case QueeProject.Models.Entities.TicketStatus.Called:
+                <span class="badge badge-called" id="statusBadge">Appelé !</span>
+                break;
+            case QueeProject.Models.Entities.TicketStatus.Completed:
+                <span class="badge badge-done" id="statusBadge">Terminé</span>
+                break;
+            case QueeProject.Models.Entities.TicketStatus.Absent:
+                <span class="badge badge-cancelled mt-1" id="statusBadge">🚫 Marqué absent</span>
+                break;
+            case QueeProject.Models.Entities.TicketStatus.Cancelled:
+                <span class="badge badge-cancelled" id="statusBadge">Annulé</span>
+                break;
+        }
+    </div>
+    @if (Model.Status == QueeProject.Models.Entities.TicketStatus.Absent)
+{
+    <div class="alert alert-info text-center mb-2"
+         style="background:var(--red-light);border-color:#FECACA;color:var(--red);">
+        🚫 <strong>Vous avez été marqué absent.</strong><br/>
+        <span style="font-size:.88rem;">Veuillez vous présenter à l'accueil.</span>
+    </div>
+}
+
+    <!-- Called banner -->
+    @if (Model.Status == QueeProject.Models.Entities.TicketStatus.Called)
+    {
+        <div class="called-banner">
+            <div class="called-banner-icon">
+                <svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 9.91a16 16 0 0 0 6 6l.92-.92a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            </div>
+            <div>
+                <div class="called-banner-title">C'est votre tour !</div>
+                <div class="called-banner-sub">Rendez-vous au <strong>@Model.Counter?.Name</strong></div>
+            </div>
+        </div>
+    }
+
+    <!-- Position (waiting only) -->
+    @if (Model.Status == QueeProject.Models.Entities.TicketStatus.Waiting)
+    {
+        <div class="position-card">
+            <div class="position-card-title">
+                <span class="live-dot"></span>
+                Position en temps réel
+            </div>
+            <div class="position-row">
+                <div class="position-left">
+                    <div class="pos-num" id="posNum">@position</div>
+                    <div class="pos-label">
+    personne@(position > 1 ? "s" : "") avant vous
+    <span style="color:var(--green);font-weight:600;">en @Model.Service?.Name</span>
+</div>
+                </div>
+                <div class="position-right">
+                    <div class="time-val" id="timeDisplay">~@estimatedTime min</div>
+                    <div class="time-label">temps estimé</div>
+                </div>
+            </div>
+            <div class="progress-track">
+                <div class="progress-fill" id="progressFill" style="width:@(position == 0 ? 100 : Math.Max(5, 100 - position * 10))%;"></div>
+            </div>
+        </div>
+
+        <form asp-action="Cancel" method="post" onsubmit="return confirm('Annuler votre ticket ?')" style="margin-top:.25rem;">
+            <input type="hidden" name="id"    value="@Model.Id" />
+            <input type="hidden" name="token" value="@Model.UniqueToken" />
+            <button type="submit" class="btn-cancel">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                Annuler mon ticket
+            </button>
+        </form>
+    }
+
+</div>
+
+@section Scripts {
+<script>
+const token = "@Model.UniqueToken";
+
+const connection = new signalR.HubConnectionBuilder()
+    .withUrl("/queueHub")
+    .withAutomaticReconnect()
+    .build();
+
+// Called
+connection.on("TicketCalled", () => {
+    setTimeout(() => location.reload(), 500);
+});
+
+// Completed
+connection.on("TicketCompleted", () => {
+    setTimeout(() => location.reload(), 500);
+});
+
+// Absent
+connection.on("TicketAbsent", () => {
+    setTimeout(() => location.reload(), 500);
+});
+
+// Cancelled
+connection.on("TicketCancelled", () => {
+    setTimeout(() => location.reload(), 500);
+});
+
+// Queue position update (still waiting)
+connection.on("QueueUpdated", () => {
+    console.log("QueueUpdated received");
+    fetch(`/Ticket/ApiStatus?token=${token}`)
+        .then(r => r.json())
+        .then(data => {
+            if (data.statusCode !== 0) {
+                location.reload();
+                return;
+            }
+            const p = document.getElementById("posNum");
+            const t = document.getElementById("timeDisplay");
+            const f = document.getElementById("progressFill");
+            if (p) p.textContent = data.position;
+            if (t) t.textContent = `~${data.estimatedTime} min`;
+            if (f) f.style.width = (data.position === 0 ? 100 : Math.max(5, 100 - data.position * 10)) + '%';
+        })
+        .catch(() => {});
+});
+
+async function start() {
+    await connection.start();
+    await connection.invoke("TrackTicket", token);
+    await connection.invoke("JoinService", "@Model.ServiceId");
+}
+start();
+
+// Fallback poll every 15 seconds
+setInterval(() => {
+    fetch(`/Ticket/ApiStatus?token=${token}`)
+        .then(r => r.json())
+        .then(data => {
+            if (data.statusCode !== 0) location.reload();
+        })
+        .catch(() => {});
+}, 15000);
+</script>
+}

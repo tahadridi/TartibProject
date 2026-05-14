@@ -1,0 +1,190 @@
+﻿@model QueeProject.Models.Entities.Ticket
+@{
+    ViewData["Title"] = "Votre Ticket";
+    int position      = ViewBag.Position ?? 0;
+    int estimatedTime = ViewBag.EstimatedTime ?? 0;
+}
+
+<style>
+    :root {
+        --bg:          #F8FAFC;
+        --surface:     #FFFFFF;
+        --surface-2:   #F1F5F9;
+        --border:      #E2E8F0;
+        --text:        #0F172A;
+        --text-muted:  #64748B;
+        --text-dim:    #94A3B8;
+        --green:       #16A34A;
+        --green-light: #DCFCE7;
+        --green-mid:   #22C55E;
+        --amber:       #D97706;
+        --amber-light: #FEF3C7;
+        --blue:        #2563EB;
+        --blue-light:  #EFF6FF;
+    }
+
+    body { background: var(--bg) !important; color: var(--text) !important; font-family: 'Inter','Segoe UI',system-ui,sans-serif !important; }
+
+    .confirm-wrapper { max-width: 460px; margin: 0 auto; padding: 1.5rem 0; }
+
+    .success-header {
+        text-align: center;
+        margin-bottom: 1.25rem;
+    }
+    .success-icon {
+        width: 56px; height: 56px;
+        border-radius: 14px;
+        background: var(--green-light);
+        border: 1.5px solid #BBF7D0;
+        display: flex; align-items: center; justify-content: center;
+        margin: 0 auto .85rem;
+    }
+    .success-icon svg { width: 26px; height: 26px; fill: none; stroke: var(--green); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .success-title { font-size: 1.2rem; font-weight: 700; color: var(--text); margin-bottom: .25rem; }
+    .success-sub   { font-size: .83rem; color: var(--text-muted); }
+
+    .ticket-card {
+        background: var(--surface);
+        border: 1.5px solid var(--green-mid);
+        border-radius: 16px;
+        padding: 1.75rem 1.5rem;
+        text-align: center;
+        margin-bottom: 1rem;
+        position: relative;
+        overflow: hidden;
+    }
+    .ticket-card::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 3px;
+        background: var(--green-mid);
+        border-radius: 16px 16px 0 0;
+    }
+
+    .ticket-service-label {
+        font-size: .72rem;
+        font-weight: 600;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: .07em;
+        margin-bottom: .65rem;
+    }
+
+    .ticket-number {
+        font-size: 4rem;
+        font-weight: 800;
+        color: var(--green);
+        font-family: 'Courier New', monospace;
+        letter-spacing: -.04em;
+        line-height: 1;
+        margin-bottom: .75rem;
+    }
+
+    .badge-waiting { display: inline-flex; align-items: center; gap: .3rem; padding: .28rem .75rem; border-radius: 999px; font-size: .75rem; font-weight: 700; background: var(--amber-light); color: #92400E; border: 1px solid #FDE68A; }
+
+    .stats-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: .75rem;
+        margin-bottom: 1rem;
+    }
+
+    .stat-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 11px;
+        padding: 1rem;
+        text-align: center;
+    }
+    .stat-icon { width: 30px; height: 30px; border-radius: 7px; display: flex; align-items: center; justify-content: center; margin: 0 auto .5rem; }
+    .stat-icon svg { width: 14px; height: 14px; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .stat-val   { font-size: 1.6rem; font-weight: 800; line-height: 1; letter-spacing: -.02em; margin-bottom: .2rem; }
+    .stat-label { font-size: .7rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em; }
+
+    .qr-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 1.25rem;
+        text-align: center;
+        margin-bottom: 1rem;
+    }
+    .qr-card-title { font-size: .78rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 1rem; display: flex; align-items: center; justify-content: center; gap: .4rem; }
+    .qr-card-title svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .qr-img { width: 170px; height: 170px; border-radius: 10px; border: 1px solid var(--border); }
+    .qr-token { font-size: .72rem; color: var(--text-dim); margin-top: .65rem; font-family: 'Courier New', monospace; }
+
+    .btn-track {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: .45rem;
+        width: 100%;
+        padding: .72rem;
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        font-size: .88rem;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        transition: border-color .2s, background .2s;
+        font-family: inherit;
+    }
+    .btn-track:hover { border-color: var(--green-mid); background: #F0FDF4; color: var(--green); }
+    .btn-track svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+</style>
+
+<div class="confirm-wrapper">
+
+    <div class="success-header">
+        <div class="success-icon">
+            <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div class="success-title">Ticket créé avec succès</div>
+        <div class="success-sub">Conservez ce ticket et présentez-vous à votre tour</div>
+    </div>
+
+    <!-- Ticket -->
+    <div class="ticket-card">
+        <div class="ticket-service-label">@Model.Service?.Name · @Model.CreatedAt.ToString("HH:mm")</div>
+        <div class="ticket-number">@Model.TicketNumber</div>
+        <span class="badge-waiting">En attente</span>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+        <div class="stat-card">
+            <div class="stat-icon" style="background:var(--blue-light);">
+                <svg viewBox="0 0 24 24" style="stroke:var(--blue);"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+            </div>
+            <div class="stat-val" style="color:var(--blue);">@position</div>
+            <div class="stat-label">Avant vous en @Model.Service?.Name</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon" style="background:var(--amber-light);">
+                <svg viewBox="0 0 24 24" style="stroke:var(--amber);"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 14 14"/></svg>
+            </div>
+            <div class="stat-val" style="color:var(--amber);">~@estimatedTime</div>
+            <div class="stat-label">Min estimé</div>
+        </div>
+    </div>
+
+    <!-- QR Code -->
+    <div class="qr-card">
+        <div class="qr-card-title">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="5" height="5"/><rect x="16" y="3" width="5" height="5"/><rect x="3" y="16" width="5" height="5"/><path d="M21 16h-3v3"/><path d="M15 21v-3h3"/><path d="M15 16h-3v-3"/><path d="M12 16v5"/><path d="M21 21v-3"/></svg>
+            QR Code — Scannez pour suivre
+        </div>
+        <img src="@Model.QRCode" alt="QR Code" class="qr-img" />
+        <div class="qr-token">@Model.UniqueToken[..8]...</div>
+    </div>
+
+    <a asp-action="Status" asp-route-token="@Model.UniqueToken" class="btn-track">
+        <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Suivre mon ticket en temps réel
+    </a>
+
+</div>

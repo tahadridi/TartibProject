@@ -1,0 +1,56 @@
+# Visual Studio / IDE
+.vs/
+.vscode/
+*.user
+*.suo
+*.sln.iml
+.idea/
+
+# Build outputs
+bin/
+obj/
+*.dll
+*.exe
+*.pdb
+dist/
+build/
+
+# Dependencies
+packages/
+node_modules/
+.npm/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# OS files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Database
+*.db
+*.mdf
+*.ldf
+*.ndf
+
+# Temporary files
+*.tmp
+*.temp
+~*
+*.bak
+
+# Test results
+TestResults/
+.coverage/
+
+# Azure
+azure-pipelines.yml

@@ -1,0 +1,357 @@
+﻿@model List<QueeProject.Models.Entities.Ticket>
+@using QueeProject.Models.Entities
+
+@{
+    ViewData["Title"] = "Tickets";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var services  = ViewBag.Services  as List<Service> ?? new();
+    var curStatus = ViewBag.Status    as string;
+    var curSearch = ViewBag.Search    as string;
+    var curSvcId  = ViewBag.ServiceId as int?;
+}
+
+<style>
+    :root {
+        --bg:           #F8FAFC;
+        --surface:      #FFFFFF;
+        --surface-2:    #F1F5F9;
+        --border:       #E2E8F0;
+        --text:         #0F172A;
+        --text-muted:   #64748B;
+        --text-dim:     #94A3B8;
+        --green:        #16A34A;
+        --green-light:  #DCFCE7;
+        --green-mid:    #22C55E;
+        --amber:        #D97706;
+        --amber-light:  #FEF3C7;
+        --blue:         #2563EB;
+        --blue-light:   #EFF6FF;
+        --red:          #DC2626;
+        --red-light:    #FEF2F2;
+        --violet:       #7C3AED;
+        --violet-light: #EDE9FE;
+    }
+
+    body { background: var(--bg) !important; color: var(--text) !important; font-family: 'Inter','Segoe UI',system-ui,sans-serif !important; }
+
+    .page-title { font-size: 1.45rem; font-weight: 700; color: var(--text); margin-bottom: 1.5rem; letter-spacing: -.02em; }
+    .page-title span { color: var(--green); }
+
+    .stats-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+        gap: .65rem;
+        margin-bottom: 1.5rem;
+    }
+    .stat-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 11px;
+        padding: 1rem .9rem;
+        text-align: center;
+        cursor: pointer;
+        transition: all .18s;
+        text-decoration: none;
+        display: block;
+    }
+    .stat-card:hover { border-color: #CBD5E1; background: var(--surface-2); transform: translateY(-1px); }
+    .stat-card.active { border-color: var(--green-mid); background: #F0FDF4; }
+    .stat-num { font-size: 1.8rem; font-weight: 700; line-height: 1; margin-bottom: .2rem; letter-spacing: -.02em; }
+    .stat-lbl { font-size: .72rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; }
+
+    .c-total     { color: var(--text); }
+    .c-waiting   { color: var(--amber); }
+    .c-called    { color: var(--blue); }
+    .c-completed { color: var(--green); }
+    .c-absent    { color: #92400E; }
+    .c-cancelled { color: var(--red); }
+
+    .filter-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 1rem 1.25rem;
+        margin-bottom: 1.25rem;
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        align-items: flex-end;
+    }
+    .filter-group { display: flex; flex-direction: column; gap: .3rem; flex: 1; min-width: 135px; }
+    .filter-label { font-size: .7rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em; }
+
+    .form-control { padding: .58rem .85rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text); font-size: .86rem; outline: none; font-family: inherit; transition: border .2s, box-shadow .2s; width: 100%; box-sizing: border-box; }
+    .form-control:focus { border-color: var(--green-mid); box-shadow: 0 0 0 3px rgba(34,197,94,.1); background: #fff; }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; padding: .58rem 1rem; border-radius: 8px; font-weight: 600; font-size: .85rem; cursor: pointer; border: none; transition: all .2s; text-decoration: none; white-space: nowrap; }
+    .btn-primary { background: var(--green-mid); color: #fff; }
+    .btn-primary:hover { background: var(--green); }
+    .btn-ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-ghost:hover { border-color: #CBD5E1; }
+    .btn-cancel { padding: .28rem .7rem; border-radius: 7px; font-size: .76rem; font-weight: 600; background: var(--red-light); color: var(--red); border: 1px solid #FECACA; cursor: pointer; transition: all .2s; }
+    .btn-cancel:hover { background: #FECACA; }
+
+    .table-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .table-header { padding: .9rem 1.25rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: var(--surface-2); }
+    .table-title { font-weight: 600; color: var(--text); font-size: .88rem; }
+
+    table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+    th { padding: .58rem .9rem; text-align: left; color: var(--text-muted); font-weight: 600; font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+    td { padding: .7rem .9rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tbody tr:hover { background: var(--surface-2); }
+    tbody tr:last-child td { border-bottom: none; }
+
+    .ticket-num { font-family: 'Courier New', monospace; font-weight: 700; font-size: .88rem; color: var(--text); }
+
+    .badge { display: inline-flex; align-items: center; gap: .28rem; padding: .2rem .65rem; border-radius: 999px; font-size: .7rem; font-weight: 600; }
+    .badge-waiting   { background: var(--amber-light); color: #92400E;  border: 1px solid #FDE68A; }
+    .badge-called    { background: var(--blue-light);  color: #1E40AF;  border: 1px solid #BFDBFE; }
+    .badge-inprogress{ background: var(--violet-light);color: var(--violet); border: 1px solid #DDD6FE; }
+    .badge-completed { background: var(--green-light); color: #166534;  border: 1px solid #BBF7D0; }
+    .badge-cancelled { background: var(--red-light);   color: #991B1B;  border: 1px solid #FECACA; }
+    .badge-absent    { background: #FEF3C7;             color: #92400E;  border: 1px solid #FDE68A; }
+    .badge-reservation { background: var(--violet-light); color: var(--violet); border: 1px solid #DDD6FE; }
+    .badge-onsite      { background: var(--green-light);  color: #166534; border: 1px solid #BBF7D0; }
+
+    .duration { display: inline-block; padding: .18rem .55rem; border-radius: 7px; font-size: .75rem; font-weight: 600; }
+    .duration-fast   { background: var(--green-light); color: #166534; }
+    .duration-medium { background: var(--amber-light); color: #92400E; }
+    .duration-slow   { background: var(--red-light);   color: #991B1B; }
+
+    .avg-pill { display: inline-flex; align-items: center; gap: .4rem; padding: .32rem .85rem; border-radius: 999px; background: var(--surface); color: var(--text-muted); font-size: .78rem; font-weight: 500; border: 1px solid var(--border); }
+    .avg-pill strong { color: var(--text); }
+
+    .text-muted { color: var(--text-muted); font-size: .8rem; }
+    .empty-state { text-align: center; padding: 3rem; color: var(--text-muted); }
+    .empty-state svg { width: 36px; height: 36px; stroke: var(--text-dim); fill: none; stroke-width: 1.5; margin: 0 auto .65rem; display: block; }
+</style>
+
+<div class="page-title">Gestion des <span>Tickets</span></div>
+
+<!-- STATS ROW -->
+<div class="stats-row">
+    <a href="?status=&search=@curSearch&serviceId=@curSvcId" class="stat-card @(string.IsNullOrEmpty(curStatus) ? "active" : "")">
+        <div class="stat-num c-total">@ViewBag.TotalCount</div>
+        <div class="stat-lbl">Total</div>
+    </a>
+    <a href="?status=Waiting&search=@curSearch&serviceId=@curSvcId" class="stat-card @(curStatus == "Waiting" ? "active" : "")">
+        <div class="stat-num c-waiting">@ViewBag.WaitingCount</div>
+        <div class="stat-lbl">En attente</div>
+    </a>
+    <a href="?status=Called&search=@curSearch&serviceId=@curSvcId" class="stat-card @(curStatus == "Called" ? "active" : "")">
+        <div class="stat-num c-called">@ViewBag.CalledCount</div>
+        <div class="stat-lbl">Appelés</div>
+    </a>
+    <a href="?status=Completed&search=@curSearch&serviceId=@curSvcId" class="stat-card @(curStatus == "Completed" ? "active" : "")">
+        <div class="stat-num c-completed">@ViewBag.CompletedCount</div>
+        <div class="stat-lbl">Terminés</div>
+    </a>
+    <a href="?status=Absent&search=@curSearch&serviceId=@curSvcId" class="stat-card @(curStatus == "Absent" ? "active" : "")">
+        <div class="stat-num c-absent">@ViewBag.AbsentCount</div>
+        <div class="stat-lbl">Absents</div>
+    </a>
+    <a href="?status=Cancelled&search=@curSearch&serviceId=@curSvcId" class="stat-card @(curStatus == "Cancelled" ? "active" : "")">
+        <div class="stat-num c-cancelled">@ViewBag.CancelledCount</div>
+        <div class="stat-lbl">Annulés</div>
+    </a>
+</div>
+
+<!-- FILTER BAR -->
+<div class="filter-card">
+    <form method="get" style="display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-end;width:100%;">
+        <div class="filter-group">
+            <label class="filter-label">Recherche</label>
+            <input type="text" name="search" value="@curSearch" placeholder="N° ticket ou email..." class="form-control" />
+        </div>
+        <div class="filter-group">
+            <label class="filter-label">Service</label>
+            <select name="serviceId" class="form-control">
+                <option value="">Tous les services</option>
+                @foreach (var s in services)
+                {
+                    if (curSvcId == s.Id)
+                    {
+                        <option value="@s.Id" selected>@s.Name</option>
+                    }
+                    else
+                    {
+                        <option value="@s.Id">@s.Name</option>
+                    }
+                }
+            </select>
+        </div>
+        <div class="filter-group">
+            <label class="filter-label">Statut</label>
+            <select name="status" class="form-control">
+                <option value="">Tous</option>
+                @foreach (var st in new[] { "Waiting","Called","InProgress","Completed","Absent","Cancelled" })
+                {
+                    var lbl = st switch {
+                        "Waiting"    => "En attente",
+                        "Called"     => "Appelé",
+                        "InProgress" => "En cours",
+                        "Completed"  => "Terminé",
+                        "Absent"     => "Absent",
+                        "Cancelled"  => "Annulé",
+                        _            => st
+                    };
+                    if (curStatus == st)
+                    {
+                        <option value="@st" selected>@lbl</option>
+                    }
+                    else
+                    {
+                        <option value="@st">@lbl</option>
+                    }
+                }
+            </select>
+        </div>
+        <div style="display:flex;gap:.5rem;align-items:flex-end;">
+            <button type="submit" class="btn btn-primary">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;">
+                    <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+                </svg>
+                Filtrer
+            </button>
+            <a href="/Admin/Tickets" class="btn btn-ghost">Réinitialiser</a>
+        </div>
+    </form>
+</div>
+
+<!-- TABLE -->
+<div class="table-card">
+    <div class="table-header">
+        <span class="table-title">@Model.Count ticket@(Model.Count > 1 ? "s" : "")</span>
+        @if ((double)ViewBag.AvgDuration > 0)
+        {
+            <span class="avg-pill">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px;">
+                    <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 14 14"/>
+                </svg>
+                Durée moy. : <strong>@ViewBag.AvgDuration min</strong>
+            </span>
+        }
+    </div>
+
+    @if (Model.Any())
+    {
+        <div style="overflow-x:auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>N° Ticket</th>
+                        <th>Service</th>
+                        <th>Statut</th>
+                        <th>Créé à</th>
+                        <th>Appelé à</th>
+                        <th>Terminé à</th>
+                        <th>Durée</th>
+                        <th>Guichet</th>
+                        <th>Type</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var t in Model)
+                    {
+                        var badgeClass = t.Status switch {
+                            TicketStatus.Waiting    => "badge-waiting",
+                            TicketStatus.Called     => "badge-called",
+                            TicketStatus.InProgress => "badge-inprogress",
+                            TicketStatus.Completed  => "badge-completed",
+                            TicketStatus.Cancelled  => "badge-cancelled",
+                            TicketStatus.Absent     => "badge-absent",
+                            _                       => ""
+                        };
+                        var statusLabel = t.Status switch {
+                            TicketStatus.Waiting    => "En attente",
+                            TicketStatus.Called     => "Appelé",
+                            TicketStatus.InProgress => "En cours",
+                            TicketStatus.Completed  => "Terminé",
+                            TicketStatus.Cancelled  => "Annulé",
+                            TicketStatus.Absent     => "Absent",
+                            _                       => t.Status.ToString()
+                        };
+
+                        string duration = "—";
+                        string durationClass = "";
+                        if (t.CalledAt.HasValue && t.CompletedAt.HasValue)
+                        {
+                            var mins = (int)(t.CompletedAt.Value - t.CalledAt.Value).TotalMinutes;
+                            duration = $"{mins} min";
+                            durationClass = mins <= 5 ? "duration-fast" : mins <= 15 ? "duration-medium" : "duration-slow";
+                        }
+
+                        string waitTime = "—";
+                        if (t.CalledAt.HasValue)
+                        {
+                            var w = t.IsReservation && t.ScheduledTime.HasValue
+    ? (int)(t.CalledAt.Value.TimeOfDay - t.ScheduledTime.Value).TotalMinutes
+    : (int)(t.CalledAt.Value - t.CreatedAt).TotalMinutes;
+                            waitTime = $"{w} min";
+                        }
+
+                        <tr>
+                            <td><span class="ticket-num">@t.TicketNumber</span></td>
+                            <td>
+                                <div style="font-weight:600;font-size:.85rem;color:var(--text);">@t.Service?.Name</div>
+                                <div class="text-muted">[@t.Service?.Prefix]</div>
+                            </td>
+                            <td><span class="badge @badgeClass">@statusLabel</span></td>
+                            <td>
+                                <div style="font-weight:600;font-size:.83rem;">@t.CreatedAt.ToString("HH:mm")</div>
+                                <div class="text-muted">@t.CreatedAt.ToString("dd/MM/yyyy")</div>
+                            </td>
+                            <td>
+                                @if (t.CalledAt.HasValue)
+                                {
+                                    <div style="font-weight:600;font-size:.83rem;">@t.CalledAt.Value.ToString("HH:mm")</div>
+                                    <div class="text-muted">attente : @waitTime</div>
+                                }
+                                else { <span class="text-muted">—</span> }
+                            </td>
+                            <td>
+                                @if (t.CompletedAt.HasValue)
+                                { <span style="font-weight:600;font-size:.83rem;">@t.CompletedAt.Value.ToString("HH:mm")</span> }
+                                else { <span class="text-muted">—</span> }
+                            </td>
+                            <td>
+                                @if (duration != "—")
+                                { <span class="duration @durationClass">@duration</span> }
+                                else { <span class="text-muted">—</span> }
+                            </td>
+                            <td>
+                                @if (t.Counter != null)
+                                { <div style="font-weight:600;font-size:.83rem;">@t.Counter.Name</div> }
+                                else { <span class="text-muted">—</span> }
+                            </td>
+                            <td>
+                                @if (t.IsReservation)
+                                { <span class="badge badge-reservation">Réservation</span> }
+                                else
+                                { <span class="badge badge-onsite">Sur place</span> }
+                            </td>
+                            <td>
+                                @if (t.Status == TicketStatus.Waiting)
+                                {
+                                    <form asp-action="CancelTicket" asp-route-id="@t.Id" method="post" style="margin:0;">
+                                        <button type="submit" onclick="return confirm('Annuler le ticket @t.TicketNumber ?')" class="btn-cancel">Annuler</button>
+                                    </form>
+                                }
+                                else { <span class="text-muted">—</span> }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="empty-state">
+            <svg viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/></svg>
+            <div style="font-size:.95rem;font-weight:600;color:var(--text);margin-bottom:.3rem;">Aucun ticket trouvé</div>
+            <div style="font-size:.84rem;">Essayez de modifier les filtres.</div>
+        </div>
+    }
+</div>

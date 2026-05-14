@@ -1,0 +1,177 @@
+﻿@model IEnumerable<QueeProject.Models.Entities.Service>
+@{
+    ViewData["Title"] = "Nouveau Ticket";
+}
+
+<style>
+    :root {
+        --bg:          #F8FAFC;
+        --surface:     #FFFFFF;
+        --surface-2:   #F1F5F9;
+        --border:      #E2E8F0;
+        --text:        #0F172A;
+        --text-muted:  #64748B;
+        --text-dim:    #94A3B8;
+        --green:       #16A34A;
+        --green-light: #DCFCE7;
+        --green-mid:   #22C55E;
+        --amber:       #D97706;
+        --amber-light: #FEF3C7;
+        --blue:        #2563EB;
+        --blue-light:  #EFF6FF;
+    }
+
+    body { background: var(--bg) !important; color: var(--text) !important; font-family: 'Inter','Segoe UI',system-ui,sans-serif !important; }
+
+    .new-wrapper { max-width: 520px; margin: 0 auto; padding: 1.5rem 0; }
+
+    .page-title { font-size: 1.45rem; font-weight: 700; color: var(--text); margin-bottom: .25rem; letter-spacing: -.02em; }
+    .page-title span { color: var(--green); }
+    .page-subtitle { color: var(--text-muted); font-size: .85rem; margin-bottom: 1.5rem; }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem; }
+
+    .card-section-label { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--text-dim); margin-bottom: .85rem; }
+
+    .services-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem; margin-bottom: 1.25rem; }
+
+    .service-option input[type=radio] { display: none; }
+
+    .service-btn {
+        background: var(--surface-2);
+        border: 1.5px solid var(--border);
+        border-radius: 12px;
+        padding: 1.1rem .9rem;
+        text-align: center;
+        cursor: pointer;
+        transition: all .18s;
+        display: block;
+    }
+    .service-btn:hover { border-color: #CBD5E1; background: #ECEFF4; }
+
+    .service-option input[type=radio]:checked + .service-btn {
+        border-color: var(--green-mid);
+        background: #F0FDF4;
+    }
+
+    .service-btn-icon {
+        width: 40px; height: 40px;
+        border-radius: 10px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        display: flex; align-items: center; justify-content: center;
+        margin: 0 auto .6rem;
+        transition: background .18s;
+    }
+    .service-btn-icon svg { width: 18px; height: 18px; fill: none; stroke: #475569; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+    .service-option input[type=radio]:checked + .service-btn .service-btn-icon {
+        background: var(--green-light);
+        border-color: #BBF7D0;
+    }
+    .service-option input[type=radio]:checked + .service-btn .service-btn-icon svg { stroke: var(--green); }
+
+    .service-btn-name { font-size: .85rem; font-weight: 700; color: var(--text); margin-bottom: .2rem; }
+    .service-btn-meta { font-size: .7rem; color: var(--text-muted); display: flex; align-items: center; justify-content: center; gap: .25rem; }
+    .service-btn-meta svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    .divider { height: 1px; background: var(--border); border: none; margin: 1.1rem 0; }
+
+    .form-group { margin-bottom: .9rem; }
+    .form-label { display: block; font-size: .75rem; font-weight: 600; color: var(--text-muted); margin-bottom: .35rem; text-transform: uppercase; letter-spacing: .05em; }
+    .form-control { width: 100%; padding: .62rem .9rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text); font-size: .88rem; outline: none; box-sizing: border-box; transition: border .2s, box-shadow .2s; font-family: inherit; }
+    .form-control:focus { border-color: var(--green-mid); box-shadow: 0 0 0 3px rgba(34,197,94,.1); background: #fff; }
+    .form-control::placeholder { color: var(--text-dim); }
+
+    .field-hint { display: flex; align-items: center; gap: .3rem; font-size: .72rem; color: var(--text-dim); margin-top: .3rem; }
+    .field-hint svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+    .btn-submit {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: .5rem;
+        width: 100%;
+        padding: .8rem;
+        background: var(--green-mid);
+        color: #fff;
+        border: none;
+        border-radius: 9px;
+        font-size: .95rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background .2s;
+        font-family: inherit;
+        margin-top: .5rem;
+    }
+    .btn-submit:hover { background: var(--green); }
+    .btn-submit svg { width: 16px; height: 16px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    .alert { padding: 1rem; border-radius: 8px; margin-bottom: 1.2rem; display: flex; gap: .6rem; align-items: flex-start; }
+    .alert-error { background: #FEE2E2; border: 1px solid #FECACA; color: #991B1B; }
+    .alert-icon { flex-shrink: 0; width: 18px; height: 18px; margin-top: .1rem; }
+    .alert-icon svg { width: 100%; height: 100%; fill: currentColor; }
+    .alert-content { flex: 1; font-size: .88rem; line-height: 1.5; }
+</style>
+
+<div class="new-wrapper">
+
+    <div class="page-title">Nouveau <span>Ticket</span></div>
+    <div class="page-subtitle">Choisissez votre service et obtenez votre ticket</div>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-error">
+            <div class="alert-icon">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            </div>
+            <div class="alert-content">
+                @TempData["Error"]
+            </div>
+        </div>
+    }
+
+    <div class="card">
+        <form asp-action="Create" method="post">
+
+            <div class="card-section-label">Service souhaité</div>
+
+            <div class="services-grid">
+                @foreach (var service in Model)
+                {
+                    <label class="service-option">
+                        <input type="radio" name="serviceId" value="@service.Id" required />
+                        <div class="service-btn">
+                            <div class="service-btn-icon">
+                                <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+                            </div>
+                            <div class="service-btn-name">@service.Name</div>
+                            <div class="service-btn-meta">
+                                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                ~@service.AverageProcessingTime min
+                            </div>
+                        </div>
+                    </label>
+                }
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="form-group">
+                <label class="form-label">Email <span style="font-weight:400;text-transform:none;">(optionnel — pour notification)</span></label>
+                <input type="email" name="email" class="form-control" placeholder="votre@email.com" />
+                <div class="field-hint">
+                    <svg viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                    Vous recevrez une notification quand votre tour approche
+                </div>
+            </div>
+
+            <button type="submit" class="btn-submit">
+                <svg viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/></svg>
+                Obtenir mon ticket
+            </button>
+
+        </form>
+    </div>
+
+</div>

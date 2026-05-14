@@ -1,0 +1,670 @@
+﻿@{
+    Layout = null;
+    ViewData["Title"] = "Affichage File d'Attente";
+    var counters = ViewBag.Counters as List<QueeProject.Models.Entities.Counter> ?? new();
+}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Tartib – Affichage</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/7.0.5/signalr.min.js"></script>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+        :root {
+            --bg:         #F8FAFC;
+            --surface:    #FFFFFF;
+            --surface-2:  #F1F5F9;
+            --border:     #E2E8F0;
+            --text:       #0F172A;
+            --muted:      #64748B;
+            --dim:        #94A3B8;
+            --green:      #16A34A;
+            --green-l:    #DCFCE7;
+            --green-m:    #22C55E;
+            --amber:      #D97706;
+            --amber-l:    #FEF3C7;
+            --blue:       #2563EB;
+            --blue-l:     #EFF6FF;
+            --red:        #DC2626;
+            --red-l:      #FEF2F2;
+        }
+        html, body { height:100%; font-family:'Inter',system-ui,sans-serif; background:var(--bg); color:var(--text); overflow:hidden; }
+
+        .screen { display:grid; grid-template-rows:72px 1fr 44px; height:100vh; }
+
+        .header {
+            background:var(--surface);
+            border-bottom:1px solid var(--border);
+            padding:0 1.75rem;
+            display:flex; align-items:center; justify-content:space-between;
+        }
+        .logo { display:flex; align-items:center; gap:.65rem; }
+        .logo-icon { width:36px;height:36px;border-radius:8px;background:var(--green-m);display:flex;align-items:center;justify-content:center; }
+        .logo-icon svg { width:17px;height:17px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round; }
+        .logo-name { font-size:1.05rem;font-weight:700;color:var(--text); }
+        .logo-name span { color:var(--green); }
+        .logo-sub { font-size:.68rem;color:var(--muted);margin-top:.1rem; }
+
+        .header-center { display:flex;align-items:center;gap:.45rem;font-size:.75rem;color:var(--muted);background:var(--surface-2);border:1px solid var(--border);border-radius:7px;padding:.32rem .75rem; }
+        .live-dot { width:6px;height:6px;border-radius:50%;background:var(--green-m);animation:pulse 1.5s infinite; }
+        @@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+        .header-clock { text-align:right; }
+        .clock-time { font-size:1.6rem;font-weight:800;color:var(--text);letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums; }
+        .clock-date { font-size:.68rem;color:var(--muted);margin-top:.1rem;text-transform:capitalize; }
+
+        .main {
+            display:grid;
+            grid-template-columns:1fr 1.1fr 280px;
+            overflow:hidden;
+        }
+
+        .panel { display:flex;flex-direction:column;overflow:hidden;border-right:1px solid var(--border); }
+        .panel:last-child { border-right:none; }
+        .panel-head {
+            padding:.75rem 1.1rem;
+            border-bottom:1px solid var(--border);
+            background:var(--surface);
+            display:flex;align-items:center;justify-content:space-between;
+            flex-shrink:0;
+        }
+        .panel-label { font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);display:flex;align-items:center;gap:.4rem; }
+        .panel-label svg { width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round; }
+        .panel-body { flex:1;overflow-y:auto;padding:.85rem 1.1rem; }
+        .panel-body::-webkit-scrollbar { width:3px; }
+        .panel-body::-webkit-scrollbar-thumb { background:var(--border);border-radius:2px; }
+
+        .served-panel .panel-body { padding:.75rem; }
+
+        .service-block { margin-bottom:1rem; }
+        .service-block-title {
+            font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;
+            color:var(--dim);margin-bottom:.5rem;padding:.25rem .6rem;
+            background:var(--surface-2);border-radius:5px;display:inline-block;
+        }
+
+        .guichet-row {
+            display:flex;align-items:center;gap:.75rem;
+            padding:.75rem .9rem;
+            background:var(--surface);
+            border:1.5px solid var(--border);
+            border-radius:11px;
+            margin-bottom:.5rem;
+            transition:border-color .25s,background .25s;
+        }
+        .guichet-row.calling {
+            border-color:var(--green-m);
+            background:#F0FDF4;
+            animation:callFlash 1s ease 3;
+        }
+        @@keyframes callFlash { 0%,100%{background:#F0FDF4} 50%{background:#DCFCE7} }
+        .guichet-row.idle { opacity:.55; }
+
+        .guichet-badge {
+            width:44px;height:44px;border-radius:9px;
+            background:var(--surface-2);border:1px solid var(--border);
+            display:flex;align-items:center;justify-content:center;
+            flex-shrink:0;
+            font-size:.65rem;font-weight:700;color:var(--muted);text-align:center;line-height:1.2;
+        }
+        .guichet-badge.open { background:var(--green-l);border-color:#BBF7D0;color:var(--green); }
+
+        .guichet-meta { flex:1;min-width:0; }
+        .guichet-name { font-size:.8rem;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+        .guichet-status-text { font-size:.68rem;color:var(--muted);margin-top:.08rem; }
+
+        .guichet-ticket {
+            font-size:1.9rem;font-weight:800;
+            font-family:'Courier New',monospace;
+            letter-spacing:-.03em;
+            color:var(--dim);
+            transition:all .3s;
+            flex-shrink:0;
+        }
+        .guichet-row.calling .guichet-ticket { color:var(--green);animation:ticketPop .4s cubic-bezier(.34,1.56,.64,1); }
+        @@keyframes ticketPop { from{transform:scale(.8);opacity:0} to{transform:scale(1);opacity:1} }
+
+        .queue-panel .panel-body { padding:.6rem; }
+
+        .queue-service-section { margin-bottom:1.1rem; }
+        .queue-service-name {
+            font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;
+            color:var(--dim);padding:.22rem .6rem;background:var(--surface-2);
+            border-radius:5px;margin-bottom:.45rem;display:inline-block;
+        }
+
+        .queue-ticket-row {
+            display:flex;align-items:center;gap:.65rem;
+            padding:.6rem .8rem;
+            border-radius:9px;
+            border:1px solid var(--border);
+            background:var(--surface);
+            margin-bottom:.35rem;
+            transition:background .15s;
+        }
+        .queue-ticket-row:hover { background:var(--surface-2); }
+        .queue-ticket-row.next-up { border-color:var(--amber); background:var(--amber-l); }
+
+        .queue-pos {
+            width:26px;height:26px;border-radius:6px;
+            background:var(--surface-2);border:1px solid var(--border);
+            display:flex;align-items:center;justify-content:center;
+            font-size:.68rem;font-weight:700;color:var(--muted);flex-shrink:0;
+        }
+        .queue-pos.pos-1 { background:var(--amber-l);border-color:#FDE68A;color:var(--amber); }
+        .queue-pos.pos-2 { background:var(--blue-l);border-color:#BFDBFE;color:var(--blue); }
+
+        .queue-ticket-num { font-size:1rem;font-weight:700;font-family:'Courier New',monospace;color:var(--text);flex:1; }
+        .queue-ticket-row.next-up .queue-ticket-num { color:var(--amber); }
+
+        .queue-wait { font-size:.68rem;font-weight:600;padding:.18rem .55rem;border-radius:999px;flex-shrink:0; }
+        .wait-ok   { background:var(--green-l);color:var(--green); }
+        .wait-warn { background:var(--amber-l);color:var(--amber); }
+        .wait-late { background:var(--red-l);color:var(--red); }
+
+        .next-up-label {
+            font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;
+            color:var(--amber);background:var(--amber-l);border:1px solid #FDE68A;
+            padding:.1rem .45rem;border-radius:999px;flex-shrink:0;
+        }
+
+        .right-panel { display:flex;flex-direction:column;overflow:hidden; }
+
+        .status-section { flex-shrink:0;padding:.75rem; }
+        .status-counter {
+            display:flex;align-items:center;gap:.6rem;
+            padding:.55rem .75rem;border:1px solid var(--border);border-radius:8px;
+            margin-bottom:.35rem;background:var(--surface);
+        }
+        .status-dot { width:8px;height:8px;border-radius:50%;flex-shrink:0; }
+        .status-dot.open   { background:var(--green-m);box-shadow:0 0 5px var(--green-m); }
+        .status-dot.closed { background:var(--dim); }
+        .status-name { font-size:.8rem;font-weight:600;color:var(--text);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+        .status-svc  { font-size:.65rem;color:var(--muted);margin-top:.05rem; }
+        .status-pill { font-size:.62rem;font-weight:700;padding:.16rem .5rem;border-radius:999px;flex-shrink:0; }
+        .pill-open   { background:var(--green-l);color:var(--green);border:1px solid #BBF7D0; }
+        .pill-closed { background:var(--surface-2);color:var(--dim);border:1px solid var(--border); }
+
+        .divider { height:1px;background:var(--border);margin:.5rem .75rem; }
+
+        .announcements-section { flex:1;overflow-y:auto;padding:.75rem; }
+        .announcements-section::-webkit-scrollbar { width:3px; }
+        .announcements-section::-webkit-scrollbar-thumb { background:var(--border);border-radius:2px; }
+
+        .announcement {
+            padding:.75rem;border-radius:9px;border:1px solid var(--border);
+            background:var(--surface);margin-bottom:.5rem;
+            animation:annFadeIn .3s ease;
+        }
+        @@keyframes annFadeIn { from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:translateY(0)} }
+        .announcement.info    { border-left:3px solid var(--blue);background:var(--blue-l); }
+        .announcement.warning { border-left:3px solid var(--amber);background:var(--amber-l); }
+        .announcement.success { border-left:3px solid var(--green-m);background:var(--green-l); }
+        .announcement.auto    { border-style:dashed; }
+
+        .ann-title { font-size:.75rem;font-weight:700;color:var(--text);margin-bottom:.25rem;display:flex;align-items:center;gap:.4rem; }
+        .ann-title svg { width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0; }
+        .ann-body { font-size:.72rem;color:var(--muted);line-height:1.45; }
+        .ann-tag { font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-left:auto;padding:.1rem .4rem;border-radius:4px;background:rgba(0,0,0,.06);color:var(--muted); }
+
+        .no-ann { text-align:center;padding:1.5rem .5rem;color:var(--dim);font-size:.75rem; }
+
+        .ticker { background:var(--surface);border-top:1px solid var(--border);overflow:hidden;display:flex;align-items:center; }
+        .ticker-track { display:flex;gap:3rem;animation:tickerScroll 40s linear infinite;white-space:nowrap; }
+        @@keyframes tickerScroll { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+        .ticker-item { display:inline-flex;align-items:center;gap:.45rem;font-size:.73rem;font-weight:500;color:var(--muted);flex-shrink:0; }
+        .ticker-sep { width:4px;height:4px;border-radius:50%;background:var(--green-m);flex-shrink:0; }
+
+        .header-stats { display:flex;align-items:center;gap:1.25rem; }
+        .hstat { text-align:center; }
+        .hstat-val { font-size:1.1rem;font-weight:700;color:var(--text);line-height:1; }
+        .hstat-lbl { font-size:.62rem;color:var(--muted);margin-top:.08rem;text-transform:uppercase;letter-spacing:.05em; }
+        .hstat-val.green { color:var(--green); }
+        .hstat-val.amber { color:var(--amber); }
+        .hstat-sep { width:1px;height:28px;background:var(--border); }
+    </style>
+</head>
+<body>
+<div class="screen">
+
+    <!-- HEADER -->
+    <div class="header">
+        <div class="logo">
+            <div class="logo-icon">
+                <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            </div>
+            <div>
+                <div class="logo-name">Tar<span>tib</span></div>
+                <div class="logo-sub">Système de gestion de file d'attente</div>
+            </div>
+        </div>
+
+        <div class="header-stats">
+            <div class="hstat">
+                <div class="hstat-val green" id="statServed">—</div>
+                <div class="hstat-lbl">En service</div>
+            </div>
+            <div class="hstat-sep"></div>
+            <div class="hstat">
+                <div class="hstat-val amber" id="statWaiting">—</div>
+                <div class="hstat-lbl">En attente</div>
+            </div>
+            <div class="hstat-sep"></div>
+            <div class="hstat">
+                <div class="hstat-val" id="statOpen">—</div>
+                <div class="hstat-lbl">Guichets ouverts</div>
+            </div>
+        </div>
+
+        <div class="header-center">
+            <span class="live-dot"></span>
+            Affichage en direct
+        </div>
+
+        <div class="header-clock">
+            <div class="clock-time" id="clock">--:--:--</div>
+            <div class="clock-date" id="dateDisplay"></div>
+        </div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="main">
+
+        <!-- COLUMN 1: Currently being served -->
+        <div class="panel served-panel">
+            <div class="panel-head">
+                <span class="panel-label">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    Tickets en cours de traitement
+                </span>
+                <span id="servingCount" style="font-size:.68rem;font-weight:600;background:var(--green-l);color:var(--green);border:1px solid #BBF7D0;padding:.16rem .55rem;border-radius:999px;">0 actif</span>
+            </div>
+            <div class="panel-body" id="servedPanel">
+                <div style="text-align:center;padding:2rem;color:var(--dim);font-size:.8rem;">Chargement...</div>
+            </div>
+        </div>
+
+        <!-- COLUMN 2: Next in queue -->
+        <div class="panel queue-panel">
+            <div class="panel-head">
+                <span class="panel-label">
+                    <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                    Prochains tickets
+                </span>
+                <span id="queueCount" style="font-size:.68rem;font-weight:600;background:var(--surface-2);color:var(--muted);border:1px solid var(--border);padding:.16rem .55rem;border-radius:999px;">0 en attente</span>
+            </div>
+            <div class="panel-body" id="queuePanel">
+                <div style="text-align:center;padding:2rem;color:var(--dim);font-size:.8rem;">Chargement...</div>
+            </div>
+        </div>
+
+        <!-- COLUMN 3: Status + Announcements -->
+        <div class="panel right-panel">
+            <div class="panel-head">
+                <span class="panel-label">
+                    <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                    Guichets
+                </span>
+            </div>
+            <div class="status-section" id="statusSection">
+                @foreach (var c in counters)
+                {
+                    <div class="status-counter" id="status-@c.Id">
+                        <span class="status-dot @(c.IsOpen ? "open" : "closed")" id="sdot-@c.Id"></span>
+                        <div style="flex:1;min-width:0;">
+                            <div class="status-name">@c.Name</div>
+                            <div class="status-svc">@c.Service?.Name</div>
+                        </div>
+                        <span class="status-pill @(c.IsOpen ? "pill-open" : "pill-closed")" id="spill-@c.Id">
+                            @(c.IsOpen ? "Ouvert" : "Fermé")
+                        </span>
+                    </div>
+                }
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="panel-head" style="border-top:none;border-bottom:1px solid var(--border);flex-shrink:0;">
+                <span class="panel-label">
+                    <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                    Annonces
+                </span>
+                <span id="annCount" style="font-size:.65rem;font-weight:600;color:var(--dim);"></span>
+            </div>
+
+            <!-- ✅ Dynamic announcements loaded by JS -->
+            <div class="announcements-section" id="announcementsSection">
+                <div class="no-ann">Chargement des annonces...</div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- TICKER -->
+    <div class="ticker">
+        <div class="ticker-track">
+            @{
+                var msgs = new[] {
+                    "Bienvenue — Merci de respecter votre numéro d'ordre",
+                    "Veuillez vous présenter dans les 2 minutes après l'appel de votre numéro",
+                    "Horaires : 08h00 – 12h00 et 13h30 – 17h00",
+                    "Réservation en ligne disponible sur l'application Tartib",
+                    "Pour toute assistance, adressez-vous à l'accueil"
+                };
+                foreach (var m in msgs.Concat(msgs))
+                {
+                    <span class="ticker-item"><span class="ticker-sep"></span>@m</span>
+                }
+            }
+        </div>
+    </div>
+
+</div>
+
+<script>
+// ── Clock ──
+function updateClock() {
+    const now = new Date();
+    document.getElementById('clock').textContent = now.toLocaleTimeString('fr-FR');
+    document.getElementById('dateDisplay').textContent = now.toLocaleDateString('fr-FR', {
+        weekday:'long', day:'numeric', month:'long', year:'numeric'
+    });
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ── Icons ──
+const icons = {
+    info:    `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
+    success: `<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>`,
+    warning: `<svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`
+};
+
+// ── Render helpers ──
+function renderServedPanel(counters) {
+    const panel = document.getElementById('servedPanel');
+    const badge = document.getElementById('servingCount');
+
+    const byService = {};
+    counters.forEach(c => {
+        const svc = c.serviceName || 'Service';
+        if (!byService[svc]) byService[svc] = [];
+        byService[svc].push(c);
+    });
+
+    const activeCount = counters.filter(c => c.isOpen && c.currentNum !== '—').length;
+    badge.textContent = `${activeCount} actif${activeCount > 1 ? 's' : ''}`;
+
+    if (counters.length === 0) {
+        panel.innerHTML = `<div style="text-align:center;padding:2rem;color:var(--dim);font-size:.8rem;">Aucun guichet disponible</div>`;
+        return;
+    }
+
+    let html = '';
+    for (const [svc, list] of Object.entries(byService)) {
+        html += `<div class="service-block"><span class="service-block-title">${svc}</span>`;
+        list.forEach(c => {
+            const isCalling  = c.isOpen && c.currentNum !== '—';
+            const rowClass   = isCalling ? 'calling' : (!c.isOpen ? 'idle' : '');
+            const badgeClass = c.isOpen ? 'open' : '';
+            let statusText   = !c.isOpen ? 'Fermé'
+                : isCalling ? `Ticket en cours : ${c.currentNum}` + (c.avgDuration ? ` — ~${c.avgDuration} min` : '')
+                : 'En attente';
+            html += `
+                <div class="guichet-row ${rowClass}" id="counter-${c.id}">
+                    <div class="guichet-badge ${badgeClass}">${c.name.substring(0,6)}</div>
+                    <div class="guichet-meta">
+                        <div class="guichet-name">${c.name}</div>
+                        <div class="guichet-status-text">${statusText}</div>
+                    </div>
+                    <div class="guichet-ticket" id="ticket-${c.id}">${c.currentNum}</div>
+                </div>`;
+        });
+        html += `</div>`;
+    }
+    panel.innerHTML = html;
+}
+
+function renderQueuePanel(queue) {
+    const panel = document.getElementById('queuePanel');
+    const badge = document.getElementById('queueCount');
+    badge.textContent = `${queue.length} en attente`;
+
+    if (queue.length === 0) {
+        panel.innerHTML = `
+            <div style="text-align:center;padding:3rem 1rem;color:var(--dim);">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                     stroke-linecap="round" stroke-linejoin="round"
+                     style="width:32px;height:32px;margin:0 auto .65rem;display:block;opacity:.5;">
+                    <polyline points="20 6 9 17 4 12"/>
+                </svg>
+                <div style="font-size:.8rem;">File vide — aucun ticket en attente</div>
+            </div>`;
+        return;
+    }
+
+    const byService = {};
+    queue.forEach(t => {
+        const svc = t.serviceName || 'Service';
+        if (!byService[svc]) byService[svc] = [];
+        if (byService[svc].length < 5) byService[svc].push(t);
+    });
+
+    let html = '';
+    let globalPos = 0;
+
+    for (const [svc, tickets] of Object.entries(byService)) {
+        html += `<div class="queue-service-section">
+                    <span class="queue-service-name">${svc}</span>`;
+
+        tickets.forEach(t => {
+            globalPos++;
+            const posClass = globalPos === 1 ? 'pos-1' : globalPos === 2 ? 'pos-2' : '';
+            const isNextUp = globalPos === 1;
+
+            // Wait time display
+            let waitHtml = '';
+            if (t.isReservation && t.scheduledTime) {
+                waitHtml = `<span class="queue-wait" style="background:#EFF6FF;color:#2563EB;">
+                                RDV ${t.scheduledTime}
+                            </span>`;
+            } else {
+                const wait      = Math.floor((Date.now() - new Date(t.createdAt)) / 60000);
+                const waitClass = wait < 5 ? 'wait-ok' : wait < 15 ? 'wait-warn' : 'wait-late';
+                waitHtml = `<span class="queue-wait ${waitClass}">${wait} min</span>`;
+            }
+
+            // Reservation badge
+            const resBadge = t.isReservation ? `
+                <span style="font-size:.6rem;font-weight:700;padding:.1rem .45rem;
+                             border-radius:999px;background:#EFF6FF;color:#2563EB;
+                             border:1px solid #BFDBFE;flex-shrink:0;white-space:nowrap;">
+                    
+                </span>` : '';
+
+            // "Suivant" label only for non-reservation next up
+            const nextLabel = isNextUp && !t.isReservation
+                ? `<span class="next-up-label">Suivant</span>` : '';
+
+            html += `
+                <div class="queue-ticket-row ${isNextUp ? 'next-up' : ''}">
+                    <div class="queue-pos ${posClass}">${globalPos}</div>
+                    <span class="queue-ticket-num">${t.ticketNumber}</span>
+                    ${resBadge}
+                    ${nextLabel}
+                    ${waitHtml}
+                </div>`;
+        });
+
+        html += `</div>`;
+    }
+
+    panel.innerHTML = html;
+}
+
+function renderStatusPanel(counters) {
+    const openCount   = counters.filter(c => c.isOpen).length;
+    const activeCount = counters.filter(c => c.isOpen && c.currentNum !== '—').length;
+    const statOpen    = document.getElementById('statOpen');
+    const statServed  = document.getElementById('statServed');
+    if (statOpen)   statOpen.textContent   = openCount;
+    if (statServed) statServed.textContent = activeCount;
+
+    counters.forEach(c => {
+        const dot  = document.getElementById(`sdot-${c.id}`);
+        const pill = document.getElementById(`spill-${c.id}`);
+        if (dot)  dot.className  = `status-dot ${c.isOpen ? 'open' : 'closed'}`;
+        if (pill) { pill.className = `status-pill ${c.isOpen ? 'pill-open' : 'pill-closed'}`; pill.textContent = c.isOpen ? 'Ouvert' : 'Fermé'; }
+    });
+}
+
+// ── Announcements — manual + automatic ──
+function buildAutoAnnouncements(counters, waiting) {
+    const auto = [];
+    const openCount = counters.filter(c => c.isOpen).length;
+    const allClosed = openCount === 0;
+    const highWait  = waiting > 15;
+
+    if (allClosed) {
+        auto.push({
+            title: 'Service temporairement indisponible',
+            body:  'Tous les guichets sont actuellement fermés. Merci de patienter.',
+            type:  'warning',
+            tag:   'auto'
+        });
+    } else if (highWait) {
+        auto.push({
+            title: 'Temps d\'attente élevé',
+            body:  `${waiting} personnes en attente. Merci pour votre patience.`,
+            type:  'warning',
+            tag:   'auto'
+        });
+    } else {
+        auto.push({
+            title: 'Service opérationnel',
+            body:  `${openCount} guichet${openCount > 1 ? 's' : ''} ouvert${openCount > 1 ? 's' : ''}. Merci de patienter votre tour.`,
+            type:  'success',
+            tag:   'auto'
+        });
+    }
+    return auto;
+}
+
+async function loadAnnouncements(counters, waiting) {
+    const section = document.getElementById('announcementsSection');
+    const counter = document.getElementById('annCount');
+
+    // Auto-generated announcements based on system state
+    const autoAnns = buildAutoAnnouncements(counters, waiting);
+
+    // Manual announcements from admin
+    let manualAnns = [];
+    try {
+        const res = await fetch('/Display/ApiAnnouncements');
+        manualAnns = await res.json();
+    } catch(e) { /* silent */ }
+
+    const all = [...manualAnns, ...autoAnns];
+    if (counter) counter.textContent = `${all.length}`;
+
+    if (all.length === 0) {
+        section.innerHTML = `<div class="no-ann">Aucune annonce active</div>`;
+        return;
+    }
+
+    section.innerHTML = all.map(a => `
+        <div class="announcement ${a.type} ${a.tag === 'auto' ? 'auto' : ''}">
+            <div class="ann-title">
+                ${icons[a.type] || icons.info}
+                ${a.title}
+                ${a.tag === 'auto' ? `<span class="ann-tag">Auto</span>` : ''}
+            </div>
+            <div class="ann-body">${a.body}</div>
+        </div>
+    `).join('');
+}
+
+// ── Load queue ──
+async function loadQueue() {
+    try {
+        const res  = await fetch('/Display/ApiQueue');
+        const data = await res.json();
+        const counters = data.counters || [];
+        const waiting  = data.waiting ?? 0;
+
+        renderServedPanel(counters);
+        renderQueuePanel(data.queue || []);
+        renderStatusPanel(counters);
+
+        const statWaiting = document.getElementById('statWaiting');
+        if (statWaiting) statWaiting.textContent = waiting;
+
+        // Load announcements with current state for auto-generation
+        await loadAnnouncements(counters, waiting);
+
+    } catch(e) { console.error('Queue load error:', e); }
+}
+
+// ── SignalR ──
+const connection = new signalR.HubConnectionBuilder()
+    .withUrl('/queueHub')
+    .withAutomaticReconnect()
+    .build();
+
+connection.on('QueueUpdated', () => loadQueue());
+connection.on('TicketCalled', () => loadQueue());
+connection.on('AnnouncementsUpdated', () => loadQueue());
+// Refresh only announcements when signaled
+connection.on('AnnouncementsUpdated', async () => {
+    try {
+        await refreshAnnouncements();
+    } catch(e) { console.error('Refresh announcements failed', e); }
+});
+
+async function start() {
+    try {
+        await connection.start();
+        for (let i = 1; i <= 20; i++) {
+            await connection.invoke('JoinService', i.toString()).catch(() => {});
+        }
+
+// Fetch announcements only (used by SignalR notification)
+async function refreshAnnouncements() {
+    const section = document.getElementById('announcementsSection');
+    try {
+        const res = await fetch('/Display/ApiAnnouncements');
+        const manualAnns = await res.json();
+        // build auto announcements using current visible state
+        const counters = []; // we won't rebuild auto anns here
+        const autoAnns = [];
+        const all = [...manualAnns, ...autoAnns];
+        if (all.length === 0) {
+            section.innerHTML = `<div class="no-ann">Aucune annonce active</div>`;
+            return;
+        }
+        section.innerHTML = all.map(a => `
+            <div class="announcement ${a.type} ${a.tag === 'auto' ? 'auto' : ''}">
+                <div class="ann-title">
+                    ${icons[a.type] || icons.info}
+                    ${a.title}
+                    ${a.tag === 'auto' ? `<span class="ann-tag">Auto</span>` : ''}
+                </div>
+                <div class="ann-body">${a.body}</div>
+            </div>
+        `).join('');
+    } catch(e) {
+        console.error('Failed to refresh announcements', e);
+    }
+}
+    } catch(e) { console.error('SignalR error:', e); }
+}
+
+start();
+loadQueue();
+setInterval(loadQueue, 12000);
+</script>
+</body>
+</html>

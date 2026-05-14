@@ -1,0 +1,14 @@
+﻿@{
+    ViewData["Title"] = "Accès refusé";
+}
+
+<div style="display:flex;justify-content:center;align-items:center;min-height:calc(100vh - 62px - 4rem);">
+    <div class="card text-center" style="max-width:400px;">
+        <div style="font-size:3rem;">🚫</div>
+        <h2 style="font-weight:800;margin-top:1rem;">Accès refusé</h2>
+        <p class="text-muted mt-1">Vous n'avez pas les droits pour accéder à cette page.</p>
+        <a asp-controller="Home" asp-action="Index" class="btn btn-primary btn-full mt-3">
+            🏠 Retour à l'accueil
+        </a>
+    </div>
+</div>
